@@ -2,9 +2,9 @@
 /**
  * Type-checks apps, each with the `tsconfig.json` of its own folder, which
  * covers its builders, its viewer and its tests: the apps given, by their
- * folders or their names under `tomaton-apps/` of the folder it runs in
- * (`requireAppFolder`), or else every folder under that `tomaton-apps/` that
- * has a `tsconfig.json`.
+ * folders or their names under `tomaton-apps/` or `example-apps/` of the
+ * folder it runs in (`requireAppFolder`), or else every folder under those two
+ * that has a `tsconfig.json`.
  *
  *   tomaton-app-typecheck [<app name or folder>...]
  *
@@ -16,7 +16,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { Console, Data, Effect } from 'effect';
-import { APPS_FOLDER, type AppFolderFailure, messageOfAppFolderFailure, requireAppFolder, shownPath } from './app_folder.ts';
+import { APPS_FOLDERS, type AppFolderFailure, messageOfAppFolderFailure, requireAppFolder, shownPath } from './app_folder.ts';
 
 const USAGE = 'usage: tomaton-app-typecheck [<app name or folder>...]';
 
@@ -47,7 +47,7 @@ const foldersWithTsconfigIn = (directory: string): ReadonlyArray<string> => {
 
 /** The folder of the app `given`, which must have a `tsconfig.json`. */
 const requireFolderToCheck = (given: string): Effect.Effect<string, AppFolderFailure | NoTsconfig> =>
-	requireAppFolder({ given, startedIn, appsFolder: APPS_FOLDER }).pipe(
+	requireAppFolder({ given, startedIn, appsFolders: APPS_FOLDERS }).pipe(
 		Effect.flatMap((appFolder) => (existsSync(join(appFolder, TSCONFIG_FILE)) ? Effect.succeed(appFolder) : Effect.fail(new NoTsconfig({ appFolder })))),
 	);
 
@@ -68,7 +68,7 @@ const main = Effect.gen(function* () {
 		yield* Console.error(`there is no option ${option}\n${USAGE}`);
 		return 2;
 	}
-	const folders = given.length === 0 ? foldersWithTsconfigIn(APPS_FOLDER) : yield* Effect.forEach(given, requireFolderToCheck);
+	const folders = given.length === 0 ? APPS_FOLDERS.flatMap(foldersWithTsconfigIn) : yield* Effect.forEach(given, requireFolderToCheck);
 	const passed = yield* Effect.forEach(folders, typecheckFolder);
 	return passed.every(Boolean) ? 0 : 1;
 }).pipe(Effect.catch((failure) => Console.error(messageOfFailure(failure)).pipe(Effect.as(1))));

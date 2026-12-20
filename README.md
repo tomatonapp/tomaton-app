@@ -59,7 +59,7 @@ Six entries: `@tomatonapp/tomaton-app`; `@tomatonapp/tomaton-app/directory`, whi
 - **`readApp(files)` is to an app what `readTomaton` is to a tomaton.** It runs the validators in order, what costs least first, and stops at the first error. It gives a `ValidApp`, or fails with `InvalidApp { file, reasons }`: the one file found wrong, by its path, and why.
 - **The forms of the manifest and the display strings are Effect schemas**, and the files in `spec/` are written from them: they are never edited by hand. A test fails when they are out of date.
 - **The frame's page has no code of its own and no data**: the app's script and styles in one HTML document, served with `FRAME_CSP`.
-- **An app is built where it is kept**: the commands that build and type-check one take its folder, or its name under `tomaton-apps/` of the folder they run in (which `npm run` makes the folder of its `package.json`). A build puts the app together in memory and checks it with `readApp` before it writes anything, so what is checked is what is written.
+- **An app is built where it is kept**: the commands that build and type-check one take its folder, or its name under `tomaton-apps/` or `example-apps/` of the folder they run in (which `npm run` makes the folder of its `package.json`), as in a clone of [the devkit](https://github.com/tomatonapp/devkit/blob/main/README.md). A name is looked for in both, and one that two apps have, in one folder or across the two, is refused. A build puts the app together in memory and checks it with `readApp` before it writes anything, so what is checked is what is written.
 - **An app's frontend types are generated**, as `type` declarations and nothing that runs: the app's `View`, `Info`, `TomatonAction` and `Strings`, and the five messages with those filled in. An app keeps the file at `fe/messages.ts`, and its test says when it is out of date. The site's end of the messages is written apart, in the session controller, and the devkit's tests check that the two say the same.
 
 ## Building and installing
@@ -70,15 +70,15 @@ Six entries: `@tomatonapp/tomaton-app`; `@tomatonapp/tomaton-app/directory`, whi
 - **It names `@tomatonapp/tomaton` by its repository** (`github:tomatonapp/tomaton`), which npm fetches and builds when it installs this package. TypeScript is a dependency, not a devDependency, since `tomaton-app-typecheck` runs it.
 - **Its programs** (`bin`), each of which prints its own name in its usage line:
 
-  | Program | In the repository the packages are developed in | Does |
+  | Program | As a command of the devkit | Does |
   |---|---|---|
   | `tomaton-app-validate <dir>...` | `npm run tomaton-app:validate -- <dir>...` | checks a directory as an app |
-  | `tomaton-app-spec` | `npm run tomaton-app:spec` | writes the package's `spec/` |
+  | `tomaton-app-spec` | | writes the package's `spec/` |
   | `tomaton-app-types <dir> <out file>` | `npm run tomaton-app:types -- <dir> <out file>` | writes an app's frontend types |
   | `tomaton-app-build <app name or folder> [--out <dir>]` | `npm run tomaton-apps:build -- ...` | builds an app from its folder and writes it to its `dist/` |
-  | `tomaton-app-typecheck [<app name or folder>...]` | `npm run tomaton-apps:typecheck -- ...` | type-checks the apps given, or every folder under `tomaton-apps/` that has a `tsconfig.json`, each with its own |
+  | `tomaton-app-typecheck [<app name or folder>...]` | `npm run tomaton-apps:typecheck -- ...` | type-checks the apps given, or every folder under `tomaton-apps/` and `example-apps/` that has a `tsconfig.json`, each with its own |
 
-  Installed, they run the built `src/cli/`; in a clone, `npm run validate`, `npm run spec` and `npm run types` run the first three from their sources, and in the repository the packages are developed in, the root's `npm run` commands of the table do.
+  Installed, they run the built `src/cli/`, as the commands of the table do in a clone of the devkit, where an app is made; in a clone of this package, `npm run validate`, `npm run spec` and `npm run types` run the first three from their sources; and in the repository the packages are developed in, the root's commands of the same names run them from their sources, `npm run tomaton-app:spec` among them.
 
 ## Commands and tests
 

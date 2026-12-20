@@ -1,4 +1,4 @@
-/** `tomaton-app-typecheck`, run as a program in a folder this test writes, with apps filed under its `tomaton-apps/`. */
+/** `tomaton-app-typecheck`, run as a program in a folder this test writes, with apps filed under its `tomaton-apps/` and `example-apps/`. */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -11,7 +11,7 @@ const USAGE = 'usage: tomaton-app-typecheck [<app name or folder>...]';
 /** TypeScript takes several seconds to start, once for each folder. */
 const TYPECHECK_TIMEOUT_MS = 60_000;
 
-/** The folder the program runs in, with the apps under its `tomaton-apps/`, as at the root of a repository of apps. */
+/** The folder the program runs in, with the apps under its `tomaton-apps/` and `example-apps/`, as at the root of a clone of the devkit. */
 const root = mkdtempSync(join(tmpdir(), 'tomaton-app-typecheck-'));
 afterAll(() => {
 	rmSync(root, { recursive: true, force: true });
@@ -35,6 +35,8 @@ const writeAppFolder = ({ path, source, hasTsconfig = true }: { readonly path: s
 writeAppFolder({ path: 'tomaton-apps/2026/01/sound', source: 'export const count: number = 3;\n' });
 writeAppFolder({ path: 'tomaton-apps/2026/02/wrong', source: "export const count: number = 'three';\n" });
 writeAppFolder({ path: 'tomaton-apps/2026/03/unchecked', source: "export const count: number = 'three';\n", hasTsconfig: false });
+writeAppFolder({ path: 'example-apps/example-wrong', source: "export const count: number = 'three';\n" });
+writeAppFolder({ path: 'example-apps/example-sound', source: 'export const count: number = 3;\n' });
 const apart = writeAppFolder({ path: 'elsewhere/apart', source: 'export const count: number = 3;\n' });
 
 /** Runs the program in `root` with `words`, as `npm run` does from there, and gives how it ended and what it printed. */
@@ -44,15 +46,15 @@ const run = (words: ReadonlyArray<string>) => {
 };
 
 describe('tomaton-app-typecheck', () => {
-	it("checks every folder under tomaton-apps/ that has a tsconfig.json, prints TypeScript's errors, says which failed, and ends with 1", () => {
+	it("checks every folder under tomaton-apps/ and example-apps/ that has a tsconfig.json, prints TypeScript's errors, says which failed, and ends with 1", () => {
 		const ran = run([]);
 		expect(ran.status).toBe(1);
 		expect(ran.stdout).toContain("source.ts(1,14): error TS2322: Type 'string' is not assignable to type 'number'.");
-		expect(ran.stderr).toBe('tomaton-apps/2026/02/wrong: type-check failed\n');
+		expect(ran.stderr).toBe('tomaton-apps/2026/02/wrong: type-check failed\nexample-apps/example-wrong: type-check failed\n');
 	}, TYPECHECK_TIMEOUT_MS);
 
-	it('checks the apps given alone, by their names or their folders, and ends with 0 when they pass', () => {
-		expect(run(['sound', apart])).toEqual({ status: 0, stdout: '', stderr: '' });
+	it('checks the apps given alone, by their names or their folders, in either folder, and ends with 0 when they pass', () => {
+		expect(run(['sound', 'example-sound', apart])).toEqual({ status: 0, stdout: '', stderr: '' });
 	}, TYPECHECK_TIMEOUT_MS);
 
 	it('says when an app given cannot be found or has no tsconfig.json, and ends with 1', () => {

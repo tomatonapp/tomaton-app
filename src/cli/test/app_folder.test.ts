@@ -4,14 +4,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Effect } from 'effect';
 import { afterAll, describe, expect, it } from 'vitest';
-import { APPS_FOLDER, messageOfAppFolderFailure, NoAppCalled, NoSuchFolder, requireAppFolder, SeveralAppsCalled, shownPath } from '../app_folder.ts';
+import { APPS_FOLDERS, messageOfAppFolderFailure, NoAppCalled, NoSuchFolder, requireAppFolder, SeveralAppsCalled, shownPath } from '../app_folder.ts';
 
 const folder = mkdtempSync(join(tmpdir(), 'tomaton-app-folder-'));
 afterAll(() => {
 	rmSync(folder, { recursive: true, force: true });
 });
 
-const appsFolder = join(folder, 'apps');
+/** The two folders apps are found in by name: one's own, and the examples'. */
+const appsFolders = [join(folder, 'apps'), join(folder, 'examples')];
 
 /** Makes a folder at `path` under `folder`, an app's when `isApp` (it has a `schema/tomaton.json`), and gives its path. */
 const makeFolder = ({ path, isApp }: { readonly path: string; readonly isApp: boolean }): string => {
@@ -29,17 +30,20 @@ const beta = makeFolder({ path: 'apps/2026/02/beta', isApp: true });
 const twins = [makeFolder({ path: 'apps/2026/03/twin', isApp: true }), makeFolder({ path: 'apps/2026/04/twin', isApp: true })];
 makeFolder({ path: 'apps/.hidden/gamma', isApp: true });
 makeFolder({ path: 'apps/2026/05/delta', isApp: false });
+const epsilon = makeFolder({ path: 'examples/epsilon', isApp: true });
+const pair = [makeFolder({ path: 'apps/2026/06/pair', isApp: true }), makeFolder({ path: 'examples/pair', isApp: true })];
 const here = makeFolder({ path: 'here', isApp: false });
 
-/** The folder `given` names, typed in `here`, with the apps under `appsFolder`. */
-const folderOf = (given: string): string => Effect.runSync(requireAppFolder({ given, startedIn: here, appsFolder }));
+/** The folder `given` names, typed in `here`, with the apps under `appsFolders`. */
+const folderOf = (given: string): string => Effect.runSync(requireAppFolder({ given, startedIn: here, appsFolders }));
 
 /** What finding the folder `given` names failed with. */
-const failureOf = (given: string) => Effect.runSync(Effect.flip(requireAppFolder({ given, startedIn: here, appsFolder })));
+const failureOf = (given: string) => Effect.runSync(Effect.flip(requireAppFolder({ given, startedIn: here, appsFolders })));
 
 describe('requireAppFolder', () => {
-	it('gives the app of that name filed under the apps\' folder, at any depth', () => {
+	it('gives the app of that name filed under the apps\' folders, at any depth, in either', () => {
 		expect(folderOf('alpha')).toBe(alpha);
+		expect(folderOf('epsilon')).toBe(epsilon);
 	});
 
 	it("searches no app's folder for more apps, so an app inside another is not found", () => {
@@ -63,9 +67,10 @@ describe('requireAppFolder', () => {
 		expect(failureOf('gamma')).toEqual(new NoAppCalled({ appName: 'gamma' }));
 	});
 
-	it('fails for any name when the apps\' folder is not there', () => {
-		const failure = Effect.runSync(Effect.flip(requireAppFolder({ given: 'alpha', startedIn: here, appsFolder: join(folder, 'no-apps') })));
+	it('fails for any name when none of the apps\' folders is there, and looks in those that are', () => {
+		const failure = Effect.runSync(Effect.flip(requireAppFolder({ given: 'alpha', startedIn: here, appsFolders: [join(folder, 'no-apps'), join(folder, 'no-examples')] })));
 		expect(failure).toEqual(new NoAppCalled({ appName: 'alpha' }));
+		expect(Effect.runSync(requireAppFolder({ given: 'epsilon', startedIn: here, appsFolders: [join(folder, 'no-apps'), join(folder, 'examples')] }))).toBe(epsilon);
 	});
 
 	it('fails for a name several apps have, with the folder of each', () => {
@@ -73,11 +78,15 @@ describe('requireAppFolder', () => {
 		expect(failure).toBeInstanceOf(SeveralAppsCalled);
 		expect([...(failure as SeveralAppsCalled).folders].sort()).toEqual(twins);
 	});
+
+	it('fails for a name an app of each folder has, with the folder of each', () => {
+		expect(failureOf('pair')).toEqual(new SeveralAppsCalled({ appName: 'pair', folders: pair }));
+	});
 });
 
-describe('APPS_FOLDER', () => {
-	it('is tomaton-apps/ of the folder the command runs in', () => {
-		expect(APPS_FOLDER).toBe(join(process.cwd(), 'tomaton-apps'));
+describe('APPS_FOLDERS', () => {
+	it('are tomaton-apps/ and example-apps/ of the folder the command runs in', () => {
+		expect(APPS_FOLDERS).toEqual([join(process.cwd(), 'tomaton-apps'), join(process.cwd(), 'example-apps')]);
 	});
 });
 

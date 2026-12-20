@@ -5,14 +5,14 @@
  *
  *   tomaton-app-build <app name or folder> [--out <dir>]
  *
- * The app is given by its folder, or by its name under `tomaton-apps/` of the
- * folder it runs in (`requireAppFolder`). Ends with 0 when the app is
- * written, 1 when it cannot be found, is not a valid app or its frontend does
- * not build, and 2 when the command was not understood.
+ * The app is given by its folder, or by its name under `tomaton-apps/` or
+ * `example-apps/` of the folder it runs in (`requireAppFolder`). Ends with 0
+ * when the app is written, 1 when it cannot be found, is not a valid app or
+ * its frontend does not build, and 2 when the command was not understood.
  */
 import { basename, join, resolve } from 'node:path';
 import { Console, Data, Effect } from 'effect';
-import { APPS_FOLDER, type AppFolderFailure, messageOfAppFolderFailure, requireAppFolder } from './app_folder.ts';
+import { APPS_FOLDERS, type AppFolderFailure, messageOfAppFolderFailure, requireAppFolder } from './app_folder.ts';
 import { type BuildFailure, buildApp, builtAppInWords, messageOfBuildFailure } from './build_app.ts';
 
 const USAGE = 'usage: tomaton-app-build <app name or folder> [--out <dir>]';
@@ -65,7 +65,7 @@ const endingOf = (failure: NotUnderstood | AppFolderFailure | BuildFailure): { r
 
 const main = Effect.gen(function* () {
 	const { givenApp, outDirectory } = yield* readArguments(process.argv.slice(2));
-	const appFolder = yield* requireAppFolder({ given: givenApp, startedIn, appsFolder: APPS_FOLDER });
+	const appFolder = yield* requireAppFolder({ given: givenApp, startedIn, appsFolders: APPS_FOLDERS });
 	const directory = outDirectory ?? join(appFolder, 'dist');
 	const files = yield* buildApp({ appFolder, outDirectory: directory });
 	yield* Console.log(builtAppInWords({ appName: basename(appFolder), files, outDirectory: directory }));

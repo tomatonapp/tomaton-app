@@ -1,4 +1,4 @@
-/** `tomaton-app-build`, run as a program in a folder this test writes, with apps filed under its `tomaton-apps/`. */
+/** `tomaton-app-build`, run as a program in a folder this test writes, with apps filed under its `tomaton-apps/` and `example-apps/`. */
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -10,7 +10,7 @@ import { validApp } from '../../test/test_app.ts';
 const program = fileURLToPath(new URL('../build.ts', import.meta.url));
 const USAGE = 'usage: tomaton-app-build <app name or folder> [--out <dir>]';
 
-/** The folder the program runs in, with the apps under its `tomaton-apps/`, as at the root of a repository of apps. */
+/** The folder the program runs in, with the apps under its `tomaton-apps/` and `example-apps/`, as at the root of a clone of the devkit. */
 const root = mkdtempSync(join(tmpdir(), 'tomaton-app-build-command-'));
 afterAll(() => {
 	rmSync(root, { recursive: true, force: true });
@@ -29,9 +29,12 @@ const writeAppFolder = (path: string): string => {
 };
 
 const filed = writeAppFolder('tomaton-apps/2026/01/pick-up');
+const example = writeAppFolder('example-apps/pick-up-example');
 const keptElsewhere = writeAppFolder('elsewhere/kept-apart');
 writeAppFolder('tomaton-apps/2026/02/twin');
 writeAppFolder('tomaton-apps/2026/03/twin');
+writeAppFolder('tomaton-apps/pair');
+writeAppFolder('example-apps/pair');
 
 /** Runs the program in `root` with `words`, typed in `typedIn`, as `npm run` does, and gives how it ended and what it printed. */
 const run = ({ words, typedIn = root }: { readonly words: ReadonlyArray<string>; readonly typedIn?: string }) => {
@@ -48,6 +51,13 @@ describe('tomaton-app-build', () => {
 		expect(existsSync(join(filed, 'dist', 'frontend', 'script.js'))).toBe(true);
 	});
 
+	it('writes an app found by its name under example-apps/ to its dist/', () => {
+		const ran = run({ words: ['pick-up-example'] });
+		expect([ran.status, ran.stderr]).toEqual([0, '']);
+		expect(ran.stdout).toMatch(/^pick-up-example built in example-apps\/pick-up-example\/dist:\n/u);
+		expect(existsSync(join(example, 'dist', 'manifest.json'))).toBe(true);
+	});
+
 	it('writes an app given by its folder, from where the command was typed, to a directory --out names from there too', () => {
 		const ran = run({ words: ['kept-apart', '--out', '../written'], typedIn: join(root, 'elsewhere') });
 		expect([ran.status, ran.stderr]).toEqual([0, '']);
@@ -56,10 +66,11 @@ describe('tomaton-app-build', () => {
 		expect(existsSync(join(keptElsewhere, 'dist'))).toBe(false);
 	});
 
-	it('says there is no app of a name, or several, and ends with 1', () => {
+	it('says there is no app of a name, or several, in one of the two folders or across them, and ends with 1', () => {
 		expect(run({ words: ['nothing-here'] })).toEqual({ status: 1, stdout: '', stderr: 'there is no app called "nothing-here"\n' });
 		const several = run({ words: ['twin'] });
 		expect([several.status, several.stderr.split('\n')[0]]).toEqual([1, 'several apps are called "twin":']);
+		expect(run({ words: ['pair'] })).toEqual({ status: 1, stdout: '', stderr: 'several apps are called "pair":\n  tomaton-apps/pair\n  example-apps/pair\n' });
 	});
 
 	it('says why an app is not built, and ends with 1', () => {
