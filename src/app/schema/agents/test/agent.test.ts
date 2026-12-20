@@ -22,10 +22,6 @@ describe('checkAgentFiles', () => {
 		expect(agentFilesRefusalOf({})).toBeUndefined();
 	});
 
-	it('takes an app with no agents', () => {
-		expect(agentFilesRefusalOf({ changes: { 'schema/agents/0.json': undefined, 'schema/agents/1.json': undefined }, agentCount: 0 })).toBeUndefined();
-	});
-
 	it('refuses an app with fewer agent files than the manifest counts, naming the first missing', () => {
 		expect(agentFilesRefusalOf({ agentCount: 3 })).toEqual({ file: 'schema/agents/2.json', reasons: [{ path: '', message: 'is missing: the manifest counts 3 agents, numbered 0 to 2' }] });
 		expect(agentFilesRefusalOf({ changes: { 'schema/agents/0.json': undefined } })?.file).toBe('schema/agents/0.json');
@@ -33,7 +29,6 @@ describe('checkAgentFiles', () => {
 
 	it('refuses an agent file the manifest does not count', () => {
 		expect(agentFilesRefusalOf({ agentCount: 1 })).toEqual({ file: 'schema/agents/1.json', reasons: [{ path: '', message: 'is not an agent of the app: the manifest counts 1 agent, numbered 0' }] });
-		expect(agentFilesRefusalOf({ agentCount: 0 })?.reasons[0]?.message).toBe('is not an agent of the app: the manifest counts no agents');
 	});
 });
 

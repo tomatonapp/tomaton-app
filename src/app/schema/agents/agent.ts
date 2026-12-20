@@ -35,13 +35,9 @@ const lowestNumberMissingFrom = (numbers: ReadonlyArray<number>): number => {
 	return number;
 };
 
-/** What the manifest says of the agents, said to whoever gave another number of them. */
-const agentCountInWords = (agentCount: number): string => {
-	if (agentCount === 0) {
-		return 'the manifest counts no agents';
-	}
-	return `the manifest counts ${countedInWords({ count: agentCount, noun: 'agent' })}, numbered ${agentCount === 1 ? '0' : `0 to ${agentCount - 1}`}`;
-};
+/** What the manifest says of the agents, said to whoever gave another number of them: at least one, as the manifest's check holds. */
+const agentCountInWords = (agentCount: number): string =>
+	`the manifest counts ${countedInWords({ count: agentCount, noun: 'agent' })}, numbered ${agentCount === 1 ? '0' : `0 to ${agentCount - 1}`}`;
 
 /** Fails unless `schema/agents/` holds `<n>.json` for each n from 0 to `agentCount` - 1, and no other. */
 export const checkAgentFiles = ({ files, manifest }: { readonly files: AppFiles; readonly manifest: Manifest }): Effect.Effect<void, InvalidApp> => {

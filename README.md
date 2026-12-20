@@ -7,7 +7,7 @@ It is where an app's author starts: [`docs/writing-an-app.md`](docs/writing-an-a
 npm install github:tomatonapp/tomaton-app
 ```
 
-Changes from outside are not taken. A security problem is reported as [`SECURITY.md`](SECURITY.md) says.
+Changes from outside are not taken. A security problem is reported as [`SECURITY.md`](https://github.com/tomatonapp/tomaton-app/blob/main/SECURITY.md) says.
 
 `@tomatonapp/tomaton-app` says what an app holds and checks it. The site checks an app that is submitted, and the command that makes one checks it before writing it, with this same code. It is apart from `tomaton/`, which is purely the tomaton: an app is mostly what the tomaton knows nothing of (a built frontend, pictures, Markdown, locales). It depends on `@tomatonapp/tomaton`, which checks the tomaton and each agent; nothing in `tomaton/` imports it.
 
@@ -32,7 +32,8 @@ frontend/styles.css
 
 - The manifest maps each **locale** the app has (a language and a region, never a language alone, such as `en-US`) to the **locale directory** that holds its words. Several locales may share one directory. `defaultLocaleDirectory` is what a person whose locale is not in the map is shown. Which directory a person is shown is the site's to work out.
 - The word is **locale**, never language.
-- **Agent 0 is recommended to be the app's default agent**: one that sends an action the rules allow whenever it is asked, and never fails, since the site may later have it send for a person who has timed out. Nothing checks it but an app's own tests.
+- **An app has at least one agent**: `agentCount` is 1 or more, so that one person can take part with an agent in every other place, and an app with none is refused.
+- **Agent 0 is recommended to be the app's default agent**: one that sends an action the rules allow whenever it is asked, on time, and never fails, since the site may later have it send for a person who has timed out. That is its whole job: it need not be clever. Nothing checks it but an app's own tests.
 
 ## Where things are
 
@@ -55,7 +56,7 @@ Six entries: `@tomatonapp/tomaton-app`; `@tomatonapp/tomaton-app/directory`, whi
 
 - **It is given an app as data, never a directory**: `AppFiles`, a map from each file's path in the app to its bytes. A Worker has no file system and is sent an app's files as a form, and the command line reads a directory, so both use the same code. The main entry imports nothing of Node's own; `src/cli/` is the one folder that imports from `node:`. Tests check both.
 - **One validator for each type of file, laid out as an app's files are**, so that which file checks which is plain. `src/app/schema/agents/agent.ts` checks `schema/agents/<n>.json`, and so on.
-- **Every limit is in `src/limits.ts`** and is changed there and nowhere else. Each validator reads its own area of `APP_LIMITS`.
+- **Every limit is in [`src/limits.ts`](https://github.com/tomatonapp/tomaton-app/blob/main/src/limits.ts)** and is changed there and nowhere else. Each validator reads its own area of `APP_LIMITS`.
 - **`readApp(files)` is to an app what `readTomaton` is to a tomaton.** It runs the validators in order, what costs least first, and stops at the first error. It gives a `ValidApp`, or fails with `InvalidApp { file, reasons }`: the one file found wrong, by its path, and why.
 - **The forms of the manifest and the display strings are Effect schemas**, and the files in `spec/` are written from them: they are never edited by hand. A test fails when they are out of date.
 - **The frame's page has no code of its own and no data**: the app's script and styles in one HTML document, served with `FRAME_CSP`.
@@ -65,7 +66,7 @@ Six entries: `@tomatonapp/tomaton-app`; `@tomatonapp/tomaton-app/directory`, whi
 ## Building and installing
 
 - **The package is built to JavaScript and type declarations**, in `dist/`, which git ignores: `npm run build` (`tsc -p tsconfig.build.json`, which rewrites the `.ts` of each relative import to `.js`). `prepare` runs it, so npm builds the package when it installs it from git, and a clone is built by `npm install`. Node runs no `.ts` file inside `node_modules`, so an installed package runs what was built.
-- What is built is `src/` without its tests, but for `test/test_app.ts`, the entry `test`. An installed package holds `dist/` and `spec/` (`files`).
+- What is built is `src/` without its tests, but for `test/test_app.ts`, the entry `test`. An installed package holds `dist/`, `spec/` and the guides: this README and `docs/` (`files`). So every relative link of a guide leads to a file that is there in `node_modules` too, which `test/markdown_links.test.ts` holds; a file an installed package does not hold, a source file or the security policy, is linked by its address on GitHub.
 - **Each entry of `exports` names the built files, and the sources under the condition `tomatonapp-sources`**, which a linked copy (a workspace, or `npm link`) is resolved with, so it runs from its sources with no build between an edit and its effect ([`tomaton`'s `docs/architecture.md`](https://github.com/tomatonapp/tomaton/blob/main/docs/architecture.md) says how each tool is told). A tool that is not told it reads `dist/`, which is out of date or missing; `src/test/index.test.ts` checks that `@tomatonapp/tomaton` is read from its sources where it is linked, and from its build where it is installed.
 - **It names `@tomatonapp/tomaton` by its repository** (`github:tomatonapp/tomaton`), which npm fetches and builds when it installs this package. TypeScript is a dependency, not a devDependency, since `tomaton-app-typecheck` runs it.
 - **Its programs** (`bin`), each of which prints its own name in its usage line:

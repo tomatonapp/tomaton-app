@@ -47,7 +47,7 @@ describe('the manifest spec', () => {
 		const directory = { type: 'string', pattern: '^(?!(?:images|agent-icons)$)[a-z0-9-]+$' };
 		expect(manifest.required).toEqual(['schemaVersion', 'agentCount', 'localeDirectories', 'defaultLocaleDirectory']);
 		expect(manifest.properties.schemaVersion.enum).toEqual([APP_SCHEMA_VERSION]);
-		expect(manifest.properties.agentCount).toMatchObject({ type: 'integer', minimum: 0 });
+		expect(manifest.properties.agentCount).toMatchObject({ type: 'integer', minimum: 1 });
 		expect(manifest.properties.localeDirectories).toMatchObject({
 			type: 'object',
 			additionalProperties: directory,

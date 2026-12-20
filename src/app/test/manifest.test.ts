@@ -12,12 +12,13 @@ const manifestWith = (changes: Readonly<Record<string, unknown>>) => ({ ...MANIF
 describe('Manifest', () => {
 	it('takes the version of the app, how many agents the app has, each locale with its directory, and the default locale directory', () => {
 		expect(isManifest(MANIFEST)).toBe(true);
-		expect(isManifest({ schemaVersion: APP_SCHEMA_VERSION, agentCount: 0, localeDirectories: { 'ja-JP': 'ja' }, defaultLocaleDirectory: 'ja' })).toBe(true);
+		expect(isManifest({ schemaVersion: APP_SCHEMA_VERSION, agentCount: 1, localeDirectories: { 'ja-JP': 'ja' }, defaultLocaleDirectory: 'ja' })).toBe(true);
 		expect(isManifest(manifestWith({ localeDirectories: { 'zh-TW': 'zh-hant', 'zh-HK': 'zh-hant', 'pt-BR': 'pt-2' }, defaultLocaleDirectory: 'zh-hant' }))).toBe(true);
 	});
 
 	it.each([
 		['another version', manifestWith({ schemaVersion: 2 })],
+		['no agent', manifestWith({ agentCount: 0 })],
 		['a count below 0', manifestWith({ agentCount: -1 })],
 		['a count that is not whole', manifestWith({ agentCount: 1.5 })],
 		['no locale', manifestWith({ localeDirectories: {} })],
@@ -91,11 +92,16 @@ describe('readManifest', () => {
 			file: MANIFEST_FILE,
 			reasons: [
 				{ path: 'name', message: 'unknown key' },
-				{ path: 'agentCount', message: 'Expected a value greater than or equal to 0' },
+				{ path: 'agentCount', message: 'must be 1 or more: an app has at least one agent, so that one person can take part with an agent in every other place' },
 				{ path: 'localeDirectories.ja-JP', message: 'must be the name of a locale directory: lowercase letters, digits and -, and not images or agent-icons' },
 				{ path: 'defaultLocaleDirectory', message: 'must be the name of a locale directory: lowercase letters, digits and -, and not images or agent-icons' },
 			],
 		});
+	});
+
+	it('refuses an app with no agent', () => {
+		const files = changedApp({ [MANIFEST_FILE]: jsonBytesOf(manifestWith({ agentCount: 0 })) });
+		expect(refusalOf(readManifest(files))).toEqual({ file: MANIFEST_FILE, reasons: [{ path: 'agentCount', message: 'must be 1 or more: an app has at least one agent, so that one person can take part with an agent in every other place' }] });
 	});
 
 	it('names a key of the map that is not a locale', () => {

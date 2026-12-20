@@ -74,8 +74,12 @@ An app's frontend is its own: there is no library shared among apps. It is bundl
 
 - **An agent is an actor that acts by itself**, an automaton too, written as data like the tomaton. It is asked one thing: the tomaton waits and you are active, so what do you send?
 - **An agent is given the info and never a view.** The info is for making an action, and a view is for an actor to watch the animation.
-- It is taken to know the rules. Nothing tells it whether an action is allowed: it works that out from its info, as a person does.
-- **Agent 0 is recommended to be the default agent**: one that sends an action the rules allow whenever it is asked, and never fails.
+- **It knows the rules, all of them.** An agent is written for its own tomaton, so it may hold anything the rules say, a fixed number among them (how many scenes a session has), also where the info does not hold it. What it is given of a session is its info and nothing else.
+- Nothing tells it whether an action is allowed: it works that out from its info, as a person does.
+- **What is asked of every agent first is an action the rules allow, every time it is asked, within its time.**
+- **Agent 0 is recommended to be the default agent, whose whole job is that**: it sends an action the rules allow, on time, whenever it is asked, and never fails. It need not be clever: it is the agent to fall back on.
+- **Every other agent aims at a higher score beyond that**, as any actor does. How well it does so is not checked, and no app is held to a clever agent.
+- **An app has at least one agent**, and how many more is the app's own to choose.
 
 ## What an app should be
 
@@ -84,6 +88,7 @@ An app's frontend is its own: there is no library shared among apps. It is bundl
 - **Open to people.** A person can take part to its end, offered only the actions the rules allow by their info.
 - **Fair to every index.** A tomaton may give an actor index a meaning (actor 0 goes first), but who is which actor is not the tomaton's to decide: whoever starts the session puts the actors in order.
 - **Within the time limits**: 25 seconds for the start of a session and for a scene, and 20 for an agent to choose its action. The devkit holds an app to them.
+- **In the locales of its visitors.** Tomaton, the site, is shown in six locales: `en-US`, `en-GB`, `ja-JP`, `fr-FR`, `de-DE` and `id-ID`. An app chooses which locales it has, and a visitor whose locale it lacks is shown its default locale directory; an app with its words in all six is shown to every visitor in their own. `en-US` and `en-GB` may share one locale directory.
 
 ## The commands
 
@@ -101,7 +106,7 @@ Your app goes in `tomaton-apps/<app id>/` of the clone, which git passes over. T
 git clone https://github.com/tomatonapp/example-apps.git example-apps
 ```
 
-Penguin Floe, `example-apps/penguin-floe/`, is an app written as this guide says, with its agents, its frontend and its tests. A library an app needs beside the devkit's is installed in the clone.
+Penguin Floe, `example-apps/penguin-floe/`, and Clover Hour, `example-apps/clover-hour/`, are apps written as this guide says, each with its agents, its frontend and its tests: in Penguin Floe one actor is active at a time, and in Clover Hour every actor sends an action in every scene. A library an app needs beside the devkit's is installed in the clone.
 
 Each command is run from the clone's folder. An app is given by its folder, or by its name, found under `tomaton-apps/` and `example-apps/`; a name that two apps have is refused.
 
@@ -120,26 +125,30 @@ In the devkit's page, open a room with a person or an agent for each actor, take
 
 ## An order of work that finishes
 
-Each step ends with a check, and the next begins once it passes, so that work cut off at any point leaves something that runs. Penguin Floe has a file for everything named here, and its README says what each holds.
+Each step ends with a check, and the next begins once it passes, so that work cut off at any point leaves something that runs. Penguin Floe has a file for everything named here, and more of its own (the scripts that write its JSON, its pictures and its sounds); its README says what each holds.
 
 1. **The idea, in plain words**, before any file: how many actors, the one action and its forms, what each actor knows and what is kept from them, when a session ends, and how the result is counted. The apps worth making have short rules over a large number of states: rules told in a few lines, and no two sessions alike.
 2. **The tomaton**, `schema/tomaton.json`. It may be written by hand, or by a script of the app's own that writes the JSON, as the example's `schema-src/write.ts` does: a long expression is then put together from named pieces, and a test holds the file equal to what the script writes.
    - Check: `npm run tomaton:validate` passes. Then take a session to its end from the command line as people (`npm run tomaton:start -- <folder>/schema person person`, then `tomaton:continue`), and read each actor's side of it (`tomaton:view`): the result is what the rules say, and nothing kept from an actor is in their view or their info.
 3. **The rules once more, in TypeScript**: one module that says, from an actor's info, which actions the rules allow (the example's `schema-src/mirror.ts`). The frontend offers actions with it, and the tests judge every action sent with it. It reads the info and never the context, as an agent does, so an info that lacks what it needs is found here.
-4. **The default agent**, `schema/agents/0.json`, with what an app needs to be read as one: `manifest.json` with `agentCount` 1, the display strings with the app's title and the agent's name, and the two icons, stand-ins for now.
+4. **The default agent**, `schema/agents/0.json`. `npm run tomaton:validate` checks the tomaton alone: an agent's file is checked when it is read, by `tomaton:start` or by a test (`readAgent`).
    - Check: `npm run tomaton:start -- <folder>/schema 0 0`, a `0` for each actor, proceeds a whole session and prints its result. Sessions of several `--seed`s all end.
+   - Then what an app needs to be read as one, which the tests, the build and the devkit ask for: `manifest.json` with `agentCount` 1, the display strings with the app's title and the agent's name, a description, and the two icons, stand-ins for now.
 5. **The tests of the tomaton**, which proceed sessions from fixed seeds among default agents (the example's `test/sessions.ts`): every session ends, every action sent is one the TypeScript rules allow, the result adds up, and what is kept from an actor stays out of their view and info.
    - Check: `npm run tomaton-apps:test -- <app name>` and `npm run tomaton-apps:typecheck -- <app name>`.
-6. **The agents that follow a strategy**, numbered from 1, each with its name in the display strings and its icon, and `agentCount` raised to count them ("Showing that an agent is good").
+6. **More agents, where the app has them**, numbered from 1, each with its name in the display strings and its icon, and `agentCount` raised to count them ("Showing that an agent is good").
 7. **The frontend** ("Laying out a frontend"), until a person takes part in a room to its end.
-8. **The words**: `description.md` says how a session goes and how it is scored, simply, with pictures where one says more than a sentence, and nothing of the agents or the frontend. The app's icon and each agent's are drawn, each a square PNG: at most 256 pixels a side and 64 KB for the app's, 128 pixels and 16 KB for an agent's. A second locale is a second locale directory with the same three files.
+8. **The words**: `description.md` says how a session goes and how it is scored, simply, with pictures where one says more than a sentence, and nothing of the agents or the frontend. The app's icon and each agent's are drawn, each a square PNG: at most 256 pixels a side and 64 KB for the app's, 128 pixels and 16 KB for an agent's. A second locale is a second locale directory with the same three files, named in the manifest's `localeDirectories`; the site's six locales are listed in "What an app should be".
 9. **Everything once more**: the commands of the table above, each passing, and in the browser a room with a person as each actor among the agents, a room watched from the audience, and a finished session played back.
 
 ## Showing that an agent is good
 
+Every agent sends an action the rules allow, and every agent but the default one aims at a higher score ("Agents"). How high it scores is not checked: this is advice for whoever wants to know how well an agent does, and to make one that does better.
+
 - **An agent's worth is measured, not argued.** A series of sessions on fixed seeds, the agent against the default agent, with the actors' order turned from one session to the next so that each takes every place equally often. An agent that follows a strategy should score higher than the default agent clearly: over a hundred sessions, not five.
 - **Several agents are several strategies**, different in kind: one that takes the most now, one that weighs what an action leaves behind, one that searches the replies. A series among them shows which is strongest.
-- **The strongest agent against itself says something of the tomaton.** If the actor at one index scores higher far more often than the others, or most sessions end level, the rules favour a place or leave too little to decide, and the fix is in the tomaton.
+- **The strongest agent against itself says something of the tomaton.** If the actor at one index scores higher far more often than the others, or most sessions end level, the rules favour a place or leave too little to decide, and the fix is in the tomaton. An agent that looks several scenes ahead and scores no higher than one that takes the most now says the same: the rules leave little to plan.
+- **A series is a small script or test of the app's own**: sessions proceeded from a list of seeds as its tests proceed them, the results added up, and the numbers written in the app's README, with how many sessions and which seeds.
 - **Every action an agent sends is one the rules allow.** Its tests judge each with the TypeScript rules, on the info it was asked with.
 - **An agent answers within its limits**: at most 10,000 transitions for one question (`MAX_TRANSITIONS_TAKEN`), a state entered being one, and 20 seconds on the site. A search fits by doing the work of a whole layer in one state, with a list macro over every candidate, and not one state for each.
 - **An agent keeps its context from one question to the next**, so it writes each working field before it reads it.
@@ -167,16 +176,49 @@ What makes one easy to get right:
 - **If two views cannot tell what happened, the fix is in the tomaton's view.** A tomaton in which several actors send in one scene shows who sent last; one whose draws matter shows them.
 - **An action that is not allowed is shown too**, since the tomaton took it and counted it: the frontend draws what it cost.
 - **It asks only while the latest `show` says the person is active, and once the view change to it is over**; never for the audience, at a view that is not the latest, in a session that is over, or while an action is being sent.
-- **Where several people send in one scene**, it says whose action it asks for, marks what that person has sent for the scene (`submittedAction`) and lets them send another in its place, and says whom the scene still waits for (`awaitedActors`).
+- **Where several people send in one scene**, it says whose action it asks for, marks what that person has sent for the scene (`submittedAction`) and lets them send another in its place, and says whom the scene still waits for (`awaitedActors`), as [Clover Hour's `fe/ux/action_choices.tsx`](https://github.com/tomatonapp/example-apps/blob/main/clover-hour/fe/ux/action_choices.tsx) does.
 - **It fits a narrow frame**: a phone's width, and less height than the window, since the page's own controls are under it.
 - **With `prefers-reduced-motion`**, a view change is a plain fade.
 
 Its tests proceed sessions from seeds and hold, over every view of them, that the actions it offers are exactly those the TypeScript rules allow, and that every action the tomaton applied is told from the two views around it.
 
+## Development tips
+
+What is easy to miss, each learnt by someone who made an app from this guide alone.
+
+**The tomaton**
+
+- **Several actors in one scene are applied one at a time.** Each active actor sends one action, and the scene is performed once they all have: the actions are applied in an order shuffled from a seed of the session's, each through the same `wait` state, and one whose sender is no longer active by then is dropped ([`tomaton`'s README](https://github.com/tomatonapp/tomaton/blob/main/README.md), "Actions"). So a tomaton in which everyone chooses together keeps each choice in its context (`context.chosen[actorIndex]`), has as its `activeActors` those who have not chosen yet, and goes on to a state that acts on all the choices once none is left, as [Clover Hour's `schema-src/tomaton.ts`](https://github.com/tomatonapp/example-apps/blob/main/clover-hour/schema-src/tomaton.ts) does.
+- **Expressions are CEL**, as the library [`cel-js`](https://github.com/marcbachmann/cel-js) evaluates it, whose README lists everything it has. What an app uses most: the operators and `? :`; `size(list)`; the list macros `list.map(x, …)`, `list.filter(x, …)`, `list.all(x, …)`, `list.exists(x, …)` and `list.exists_one(x, …)`; and `cel.bind(name, value, expression)`, which names a value an expression reads several times. `/` between two whole numbers gives a whole number, rounded towards zero, and `%` its remainder. Beside these are the format's own three: `sum`, and `shuffle` and `random`, which may be called only in the `value` of an assign.
+- **No view is in a record twice.** A view the same as the last one kept for that actor is not kept, so a scene in which nothing an actor sees has changed gives them one view change where two were expected, or none. Tests and a frontend count the views they are given, not the views the states took.
+
+**The tests**
+
+An app's tests are Vitest files in its `test/` folder, and import the packages by their names. The example's show each entry in use:
+
+| Entry | What a test does with it | In the example |
+|---|---|---|
+| `@tomatonapp/tomaton` | reads the tomaton and an agent (`readTomaton`, `readAgent`), proceeds a session in memory (`startSession`, `sendAction`, `seedsOf`), asks an agent one question (`chooseAgentAction`) | `test/sessions.ts`, `test/agents.test.ts` |
+| `@tomatonapp/devkit/session-in-database`, with `@tomatonapp/session-service` | proceeds a session as a room of the devkit does (`openSessionInDatabase`, `proceedSession`), in a database kept in memory (`openSessionDatabase`, `IN_MEMORY`, `inTransaction`) | `test/sessions.ts` |
+| `@tomatonapp/tomaton-app` and its `/directory` and `/build` | reads the app's folder as the commands do (`readApp`, `readAppDirectory`), builds it (`buildApp`), and holds `fe/messages.ts` equal to what is generated (`readFrontendTypes`) | `test/app.test.ts`, `test/messages.test.ts` |
+| `@tomatonapp/devkit/description` | reads a description as the page draws it (`descriptionTreeOf`) | `test/description.test.ts` |
+
+A test that reads a description for a word (that it says nothing of the agents, say) is written for each locale's own words: a pattern made for English finds its letters inside another language's words.
+
+**The words, the pictures and the sounds**
+
+- **A picture is a PNG**, and a description shows one as `![what it shows](images/<name>.png)`, from `metadata/images/`. The example draws each as an SVG and has Chrome, with no window, take its picture (`metadata-src/write.ts`), the icons too.
+- **A sound is a file imported from `fe/asset/`, or is made as the frame runs**, with the browser's Web Audio: either is the app's to choose. The example writes its sounds as files with a script (`fe/asset/sounds/write.ts`).
+- **The frame's document is the app's own**: it may set its `lang` from the locale of the words `config` brings. Its height is the page's to set.
+
+**The tools**
+
+- **`tsconfig.json` is the example's, copied.** Its `customConditions`, `tomatonapp-sources`, has the type-check read a package's sources where the clone has them, and what its build wrote where it is installed.
+- **In a browser, the frame is a document of its own**, served from the devkit's second port, so a tool that drives the browser finds it there and not in the page; it is made again when the page's "Shown as" changes.
+
 ## Done when
 
 - `npm run tomaton:validate`, `npm run tomaton-apps:typecheck`, `npm run tomaton-apps:test`, `npm run tomaton-apps:build` and `npm run tomaton-app:validate` on its `dist/` all pass.
 - Every session its tests proceed ends, with a result for each actor, and no agent ever sends an action the rules do not allow.
-- Each agent that follows a strategy scores clearly higher than the default agent over a series of sessions, and the app's README says the numbers.
 - A person takes part in a room to its end in the browser, as each actor, offered only what the rules allow; a room watched from the audience shows its session and asks for nothing; a finished session plays back.
 - Its description says how a session goes and how it is scored, and every word its frontend shows is in its app strings.

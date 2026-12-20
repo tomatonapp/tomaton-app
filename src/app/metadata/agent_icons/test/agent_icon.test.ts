@@ -25,11 +25,6 @@ describe('checkAgentIcons', () => {
 		expect(iconsRefusalOf({ [ICON]: undefined, 'metadata/agent-icons/1.png': undefined })?.file).toBe(ICON);
 	});
 
-	it('takes an app with no agents, and no icons', () => {
-		const files = changedApp({ [ICON]: undefined, 'metadata/agent-icons/1.png': undefined });
-		expect(refusalOf(checkAgentIcons({ files, manifest: { ...MANIFEST, agentCount: 0 } }))).toBeUndefined();
-	});
-
 	it(`takes a square PNG of at most ${APP_LIMITS.agentIcons.maxSide} pixels a side and ${APP_LIMITS.agentIcons.maxBytes} bytes`, () => {
 		expect(iconsRefusalOf({ [ICON]: pngOf({ width: APP_LIMITS.agentIcons.maxSide, height: APP_LIMITS.agentIcons.maxSide, padding: APP_LIMITS.agentIcons.maxBytes - 33 }) })).toBeUndefined();
 	});

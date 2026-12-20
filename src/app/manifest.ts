@@ -49,9 +49,9 @@ export const Manifest = Schema.Struct({
 	schemaVersion: Schema.Literal(APP_SCHEMA_VERSION).annotateKey({
 		description: `The version of the app's form the app is written in. It must be ${APP_SCHEMA_VERSION}, the only version there is. It is not the version of the app itself, nor the version of the tomaton format, which \`schema/tomaton.json\` says.`,
 	}),
-	agentCount: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)).annotateKey({
+	agentCount: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1, { message: 'must be 1 or more: an app has at least one agent, so that one person can take part with an agent in every other place' })).annotateKey({
 		description:
-			"How many agents the app has. Each is `schema/agents/<n>.json`, by its number from 0, so an app with three has `0.json`, `1.json` and `2.json` and no other, and the display strings name as many. Said here, a missing file is an app that is refused, not an app with fewer agents. Agent 0 is recommended to be the app's default agent: one that sends an action the rules allow whenever it is asked, and never fails, however strong or weak its choices are, since the site may later have it send for a person who has timed out. Nothing checks it.",
+			"How many agents the app has, at least one, so that one person can take part with an agent in every other place. Each is `schema/agents/<n>.json`, by its number from 0, so an app with three has `0.json`, `1.json` and `2.json` and no other, and the display strings name as many. Said here, a missing file is an app that is refused, not an app with fewer agents. Agent 0 is recommended to be the app's default agent: one that sends an action the rules allow whenever it is asked, and never fails, however strong or weak its choices are, since the site may later have it send for a person who has timed out. Nothing checks it.",
 	}),
 	localeDirectories: Schema.Record(Schema.String, LocaleDirectoryName)
 		.check(Schema.isPropertyNames(Locale), Schema.isMinProperties(1), Schema.isMaxProperties(APP_LIMITS.manifest.maxLocales))

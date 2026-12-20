@@ -31,7 +31,7 @@ describe('the manifest spec and the form of a manifest', () => {
 	it.each<[string, unknown, boolean]>([
 		['a manifest', { ...MANIFEST }, true],
 		['several locales sharing a directory', { ...MANIFEST, localeDirectories: { 'en-US': 'en', 'en-GB': 'en', 'zh-TW': 'zh-hant' } }, true],
-		['no agents', { ...MANIFEST, agentCount: 0 }, true],
+		['no agent', { ...MANIFEST, agentCount: 0 }, false],
 		['another version', { ...MANIFEST, schemaVersion: 2 }, false],
 		['a count below 0', { ...MANIFEST, agentCount: -1 }, false],
 		['a count that is not whole', { ...MANIFEST, agentCount: 2.5 }, false],
