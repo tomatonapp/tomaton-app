@@ -1,0 +1,48 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "manifest.schema.json",
+	"title": "Tomaton app manifest",
+	"description": "`manifest.json`, at the top of the tomaton app, beside its three folders: `schema/` (the tomaton and its agents), `metadata/` (a directory for each locale the app has words for, the pictures of the description and the agents' icons) and `frontend/` (the viewer and the UX, built). It says what the site must know of the app and is not words.",
+	"type": "object",
+	"properties": {
+		"schemaVersion": {
+			"type": "number",
+			"enum": [
+				1
+			],
+			"description": "The version of the app's form the app is written in. It must be 1, the only version there is. It is not the version of the app itself, nor the version of the tomaton format, which `schema/tomaton.json` says."
+		},
+		"agentCount": {
+			"type": "integer",
+			"minimum": 0,
+			"maximum": 9007199254740991,
+			"description": "How many agents the app has. Each is `schema/agents/<n>.json`, by its number from 0, so an app with three has `0.json`, `1.json` and `2.json` and no other, and the display strings name as many. Said here, a missing file is an app that is refused, not an app with fewer agents. Agent 0 is recommended to be the app's default agent: one that sends an action the rules allow whenever it is asked, and never fails, however strong or weak its choices are, since the site may later have it send for a person who has timed out. Nothing checks it."
+		},
+		"localeDirectories": {
+			"type": "object",
+			"additionalProperties": {
+				"type": "string",
+				"pattern": "^(?!(?:images|agent-icons)$)[a-z0-9-]+$"
+			},
+			"propertyNames": {
+				"type": "string",
+				"pattern": "^[a-z]{2}-[A-Z]{2}$"
+			},
+			"minProperties": 1,
+			"maxProperties": 64,
+			"description": "Each locale the app has, mapped to the directory that holds its words, `metadata/<directory>/`: `{ \"en-US\": \"en\", \"en-GB\": \"en\", \"ja-JP\": \"ja\" }`. A locale is one of the site's, a language and a region (`en-US`), never a language alone, and the site looks it up exactly. Several locales may share one directory. Every directory named here is in `metadata/`, and `metadata/` has no other, but `images/` and `agent-icons/`."
+		},
+		"defaultLocaleDirectory": {
+			"type": "string",
+			"pattern": "^(?!(?:images|agent-icons)$)[a-z0-9-]+$",
+			"description": "The directory a person is shown when their locale is not in `localeDirectories`. It is the directory of at least one locale there, which a JSON Schema of this file cannot check, and its display strings are required."
+		}
+	},
+	"required": [
+		"schemaVersion",
+		"agentCount",
+		"localeDirectories",
+		"defaultLocaleDirectory"
+	],
+	"additionalProperties": false
+}

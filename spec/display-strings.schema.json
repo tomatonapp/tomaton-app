@@ -1,0 +1,29 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "display-strings.schema.json",
+	"title": "Tomaton display strings",
+	"description": "`metadata/<directory>/display-strings.json` in the tomaton app: the words the site shows for the app on its own pages, for the locales the manifest maps to that directory. The file of the manifest's default locale directory is required; another directory's may be left out, and the default locale directory's is shown in its place.",
+	"type": "object",
+	"properties": {
+		"app": {
+			"type": "string",
+			"minLength": 1,
+			"maxLength": 64,
+			"description": "The app's title, in the words of this directory's locales."
+		},
+		"agents": {
+			"type": "array",
+			"items": {
+				"type": "string",
+				"minLength": 1,
+				"maxLength": 64
+			},
+			"description": "The name of each agent, in the words of this directory's locales, in the order of their numbers: the first is the name of `schema/agents/0.json`. There are as many as the manifest's `agentCount`, which a JSON Schema of this file alone cannot check."
+		}
+	},
+	"required": [
+		"app",
+		"agents"
+	],
+	"additionalProperties": false
+}

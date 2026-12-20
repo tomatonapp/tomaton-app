@@ -1,0 +1,80 @@
+{
+  "name": "@tomatonapp/tomaton-app",
+  "version": "0.0.0",
+  "description": "What a tomaton app holds, its checks, and what builds one.",
+  "license": "MIT",
+  "repository": "github:tomatonapp/tomaton-app",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "tomatonapp-sources": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./directory": {
+      "tomatonapp-sources": "./src/cli/app_directory.ts",
+      "types": "./dist/cli/app_directory.d.ts",
+      "default": "./dist/cli/app_directory.js"
+    },
+    "./app-folder": {
+      "tomatonapp-sources": "./src/cli/app_folder.ts",
+      "types": "./dist/cli/app_folder.d.ts",
+      "default": "./dist/cli/app_folder.js"
+    },
+    "./build": {
+      "tomatonapp-sources": "./src/cli/build_app.ts",
+      "types": "./dist/cli/build_app.d.ts",
+      "default": "./dist/cli/build_app.js"
+    },
+    "./frame-page": {
+      "tomatonapp-sources": "./src/frame/frame_page.ts",
+      "types": "./dist/frame/frame_page.d.ts",
+      "default": "./dist/frame/frame_page.js"
+    },
+    "./file-pass": {
+      "tomatonapp-sources": "./src/frame/file_pass.ts",
+      "types": "./dist/frame/file_pass.d.ts",
+      "default": "./dist/frame/file_pass.js"
+    },
+    "./test": {
+      "tomatonapp-sources": "./src/test/test_app.ts",
+      "types": "./dist/test/test_app.d.ts",
+      "default": "./dist/test/test_app.js"
+    }
+  },
+  "bin": {
+    "tomaton-app-validate": "./dist/cli/validate.js",
+    "tomaton-app-spec": "./dist/cli/write_spec.js",
+    "tomaton-app-types": "./dist/cli/write_frontend_types.js",
+    "tomaton-app-build": "./dist/cli/build.js",
+    "tomaton-app-typecheck": "./dist/cli/typecheck.js"
+  },
+  "files": [
+    "dist",
+    "spec"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "npm run build",
+    "test": "vitest",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome lint",
+    "validate": "node src/cli/validate.ts",
+    "spec": "node src/cli/write_spec.ts",
+    "types": "node src/cli/write_frontend_types.ts"
+  },
+  "dependencies": {
+    "@tomatonapp/tomaton": "github:tomatonapp/tomaton",
+    "effect": "^4.1.4",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.8",
+    "@types/node": "^26.6.6",
+    "ajv": "^8.17.1",
+    "vite": "^8.3.8",
+    "vitest": "~5.0.3"
+  }
+}
