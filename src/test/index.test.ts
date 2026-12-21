@@ -61,6 +61,7 @@ describe('@tomatonapp/tomaton-app', () => {
 				'appStringsFileOf',
 				'descriptionFileOf',
 				'PICTURE_FILE',
+				'APP_ICON_FILE',
 				'agentIconFileOf',
 				'MANIFEST_FILE',
 				'LOCALE_PATTERN',
@@ -73,9 +74,7 @@ describe('@tomatonapp/tomaton-app', () => {
 				'REQUIRED_FILES',
 				'APP_LIMITS',
 				'checkSquarePngFile',
-				'FRAME_CSP',
-				'frameCspOf',
-				'framePageOf',
+				'framePageAndCspOf',
 				'frontendTypesOf',
 				'MESSAGES_VERSION',
 				'readFrontendTypes',
@@ -101,9 +100,10 @@ describe('@tomatonapp/tomaton-app', () => {
 		expect(isImportingFromNode(fileURLToPath(new URL('../cli/app_directory.ts', import.meta.url)))).toBe(true);
 	});
 
-	it("has a third entry for the frame's page alone, which imports nothing, so that the sandbox's Worker takes no more of the package", () => {
+	it("has a third entry for the frame's page alone, which imports Effect and nothing of the package, so that the sandbox's Worker takes no more of the package", () => {
 		expect(SOURCES_OF_ENTRIES).toMatchObject({ './frame-page': './src/frame/frame_page.ts' });
-		expect(readFileSync(fileURLToPath(new URL('../frame/frame_page.ts', import.meta.url)), 'utf8')).not.toMatch(/^import /mu);
+		const imported = [...readFileSync(fileURLToPath(new URL('../frame/frame_page.ts', import.meta.url)), 'utf8').matchAll(/^import .* from '([^']+)';$/gmu)].map((found) => found[1]);
+		expect(imported).toEqual(['effect', 'effect/encoding/Base64']);
 	});
 
 	it('has a fourth entry for the file pass alone, which imports Effect and nothing of the package, so that both Workers take no check of an app with it', () => {

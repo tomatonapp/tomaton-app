@@ -44,13 +44,13 @@ frontend/styles.css
 | `src/app/` | one validator for each type of file, at the same path as the file in an app |
 | `src/layout.ts`, `src/locale_directories.ts` | what is checked of the app as a whole |
 | `src/common/` | what the validators share: the failure, reading a file, a PNG's header |
-| `src/frame/frame_page.ts` | the frame's page and its content security policy |
-| `src/frame/file_pass.ts` | the file pass, which opens an app's frontend and pictures on the site: made and checked with a key and a time given |
+| `src/frame/frame_page.ts` | the frame's page and its content security policy, made together |
+| `src/frame/file_pass.ts` | the file pass, which opens an app's frontend and pictures on the site: made and checked with a key and a time given, and saying whether the frame's sound is blocked |
 | `src/frame/frontend_types.ts` | the generator of an app's frontend types |
 | `src/spec/`, `spec/` | the JSON Schema files of the manifest and the display strings |
 | `src/cli/` | the commands, and what they share: reading a directory into `AppFiles`, finding an app's folder, bundling its viewer with esbuild, and building an app |
 
-Six entries: `@tomatonapp/tomaton-app`; `@tomatonapp/tomaton-app/directory`, which reads a directory; `@tomatonapp/tomaton-app/app-folder`, which finds an app's folder, and `@tomatonapp/tomaton-app/build`, which builds an app, for the devkit's command that runs one; `@tomatonapp/tomaton-app/frame-page`, the frame's page alone, for the sandbox's Worker; and `@tomatonapp/tomaton-app/file-pass`, the file pass alone, which imports Effect and nothing of the package, for both Workers. The file pass is in no other entry. A seventh, `@tomatonapp/tomaton-app/test`, is for the tests of other packages: the small valid app the tests share.
+Six entries: `@tomatonapp/tomaton-app`; `@tomatonapp/tomaton-app/directory`, which reads a directory; `@tomatonapp/tomaton-app/app-folder`, which finds an app's folder, and `@tomatonapp/tomaton-app/build`, which builds an app, for the devkit's command that runs one; `@tomatonapp/tomaton-app/frame-page`, the frame's page alone, which imports Effect and nothing of the package, for the sandbox's Worker; and `@tomatonapp/tomaton-app/file-pass`, the file pass alone, which imports Effect and nothing of the package, for both Workers. The file pass is in no other entry. A seventh, `@tomatonapp/tomaton-app/test`, is for the tests of other packages: the small valid app the tests share.
 
 ## What holds here
 
@@ -59,7 +59,7 @@ Six entries: `@tomatonapp/tomaton-app`; `@tomatonapp/tomaton-app/directory`, whi
 - **Every limit is in [`src/limits.ts`](https://github.com/tomatonapp/tomaton-app/blob/main/src/limits.ts)** and is changed there and nowhere else. Each validator reads its own area of `APP_LIMITS`.
 - **`readApp(files)` is to an app what `readTomaton` is to a tomaton.** It runs the validators in order, what costs least first, and stops at the first error. It gives a `ValidApp`, or fails with `InvalidApp { file, reasons }`: the one file found wrong, by its path, and why.
 - **The forms of the manifest and the display strings are Effect schemas**, and the files in `spec/` are written from them: they are never edited by hand. A test fails when they are out of date.
-- **The frame's page has no code of its own and no data**: the app's script and styles in one HTML document, served with `FRAME_CSP`.
+- **The frame's page holds no data and one script**: the page's own code, which takes WebRTC away, and the ways of making a sound too when it is asked for with its sound blocked, then the app's script, with the app's styles, in one HTML document. It is made with its policy (`framePageAndCspOf`), which allows that script alone, by its SHA-256, since WebRTC reaches any address and the browsers honour no policy that refuses it: no code runs before the page's own ([`docs/frame.md`](docs/frame.md)).
 - **An app is built where it is kept**: the commands that build and type-check one take its folder, or its name under `tomaton-apps/` or `example-apps/` of the folder they run in (which `npm run` makes the folder of its `package.json`), as in a clone of [the devkit](https://github.com/tomatonapp/devkit/blob/main/README.md). A name is looked for in both, and one that two apps have, in one folder or across the two, is refused. A build puts the app together in memory and checks it with `readApp` before it writes anything, so what is checked is what is written.
 - **An app's frontend types are generated**, as `type` declarations and nothing that runs: the app's `View`, `Info`, `TomatonAction` and `Strings`, and the five messages with those filled in. An app keeps the file at `fe/messages.ts`, and its test says when it is out of date. The site's end of the messages is written apart, in the session controller, and the devkit's tests check that the two say the same.
 

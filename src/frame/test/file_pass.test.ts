@@ -1,7 +1,7 @@
-/** The file pass (`file_pass.ts`): made for one app with a key at a time, the same all day, written as one segment of a path; and taken for its own app alone, unchanged, written as it was made, with the key it was made with, until it ends; and neither made nor taken without a key. */
+/** The file pass (`file_pass.ts`): made for one app with a key at a time, the same all day, written as one segment of a path; and taken for its own app alone, unchanged, written as it was made, with the key it was made with, until it ends; and neither made nor taken without a key. A pass for a frame whose sound is blocked says so, and is not turned into one with sound, nor one with sound into it. */
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { FilePassKeyMissing, makeFilePass, readFilePassEndTime } from '../file_pass.ts';
+import { FilePassKeyMissing, makeFilePass, readFilePass, readFilePassEndTime } from '../file_pass.ts';
 
 const KEY = 'a key of the tests, as random as the real one';
 const APP_ID = '2987481d-787d-4aa9-8bdd-0b743e244660';
@@ -13,8 +13,9 @@ const NOW = Date.UTC(2027, 0, 15, 10);
 /** The end of the next day of `NOW`: 2027-01-17 at 00:00, in UTC. */
 const END_OF_NEXT_DAY = Date.UTC(2027, 0, 17);
 
-/** The pass of `appId`, made at `now` with `key`, each `NOW`'s, `APP_ID`'s and `KEY` unless given. */
-const passOf = ({ key = KEY, appId = APP_ID, now = NOW }: { readonly key?: string; readonly appId?: string; readonly now?: number } = {}) => Effect.runPromise(makeFilePass({ key, appId, now }));
+/** The pass of `appId`, made at `now` with `key`, each `NOW`'s, `APP_ID`'s and `KEY` unless given, for a frame whose sound is blocked when `isSoundBlocked`. */
+const passOf = ({ key = KEY, appId = APP_ID, now = NOW, isSoundBlocked = false }: { readonly key?: string; readonly appId?: string; readonly now?: number; readonly isSoundBlocked?: boolean } = {}) =>
+	Effect.runPromise(makeFilePass({ key, appId, now, isSoundBlocked }));
 
 /** When `pass` ends, as it is checked for `appId` at `now` with `key`, each `APP_ID`'s, `NOW`'s and `KEY` unless given. */
 const endTimeOf = ({ pass, key = KEY, appId = APP_ID, now = NOW }: { readonly pass: string; readonly key?: string; readonly appId?: string; readonly now?: number }) =>
@@ -42,6 +43,53 @@ describe('makeFilePass', () => {
 			expect(failed).toBeInstanceOf(FilePassKeyMissing);
 		}
 	});
+
+	it('makes a pass with sound unless asked for one with its sound blocked', async () => {
+		expect(await passOf({ isSoundBlocked: false })).toBe(await Effect.runPromise(makeFilePass({ key: KEY, appId: APP_ID, now: NOW })));
+	});
+
+	it('writes a pass for a frame whose sound is blocked with the word between the end time and its own signature, as one segment of a path, the same all day', async () => {
+		const pass = await passOf();
+		const blocked = await passOf({ isSoundBlocked: true });
+		expect(blocked).toMatch(/^\d+\.sound-blocked\.[A-Za-z0-9_-]{43}$/u);
+		expect(blocked.split('.')[0]).toBe(String(END_OF_NEXT_DAY));
+		expect(blocked.split('.')[2]).not.toBe(pass.split('.')[1]);
+		expect(encodeURIComponent(blocked)).toBe(blocked);
+		expect(await passOf({ now: Date.UTC(2027, 0, 16) - 1, isSoundBlocked: true })).toBe(blocked);
+	});
+});
+
+describe('readFilePass', () => {
+	it('gives when a pass ends, and whether it is for a frame whose sound is blocked', async () => {
+		const pass = await passOf();
+		const blocked = await passOf({ isSoundBlocked: true });
+		expect(await Effect.runPromise(readFilePass({ key: KEY, appId: APP_ID, pass, now: NOW }))).toEqual({ endTime: END_OF_NEXT_DAY, isSoundBlocked: false });
+		expect(await Effect.runPromise(readFilePass({ key: KEY, appId: APP_ID, pass: blocked, now: NOW }))).toEqual({ endTime: END_OF_NEXT_DAY, isSoundBlocked: true });
+	});
+
+	it('takes no pass whose word was put in, taken out or changed, so that a frame cannot be loaded with the sound its pass did not give', async () => {
+		const [endTime = '', signature = ''] = (await passOf()).split('.');
+		const [, , blockedSignature = ''] = (await passOf({ isSoundBlocked: true })).split('.');
+		const changed = [
+			`${endTime}.sound-blocked.${signature}`,
+			`${endTime}.${blockedSignature}`,
+			`${endTime}.Sound-blocked.${blockedSignature}`,
+			`${endTime}.sound-blocked.sound-blocked.${blockedSignature}`,
+			`${endTime}.blocked.${blockedSignature}`,
+			`${endTime}.${blockedSignature}.sound-blocked`,
+			`sound-blocked.${endTime}.${blockedSignature}`,
+		];
+		for (const wrong of changed) {
+			expect([wrong, await Effect.runPromise(readFilePass({ key: KEY, appId: APP_ID, pass: wrong, now: NOW }))]).toEqual([wrong, undefined]);
+		}
+	});
+
+	it("takes no pass of another app, made with another key, or that has ended, of either kind", async () => {
+		const blocked = await passOf({ isSoundBlocked: true });
+		expect(await Effect.runPromise(readFilePass({ key: KEY, appId: OTHER_APP_ID, pass: blocked, now: NOW }))).toBeUndefined();
+		expect(await Effect.runPromise(readFilePass({ key: 'another key', appId: APP_ID, pass: blocked, now: NOW }))).toBeUndefined();
+		expect(await Effect.runPromise(readFilePass({ key: KEY, appId: APP_ID, pass: blocked, now: END_OF_NEXT_DAY }))).toBeUndefined();
+	});
 });
 
 describe('readFilePassEndTime', () => {
@@ -49,6 +97,10 @@ describe('readFilePassEndTime', () => {
 		const pass = await passOf();
 		expect(await endTimeOf({ pass })).toBe(END_OF_NEXT_DAY);
 		expect(await endTimeOf({ pass, now: END_OF_NEXT_DAY - 1 })).toBe(END_OF_NEXT_DAY);
+	});
+
+	it('gives the time a pass for a frame whose sound is blocked ends too', async () => {
+		expect(await endTimeOf({ pass: await passOf({ isSoundBlocked: true }) })).toBe(END_OF_NEXT_DAY);
 	});
 
 	it("takes no pass of another app, made with another key, or that has ended", async () => {

@@ -41,7 +41,7 @@
  *
  *   spec/generate.ts                         the JSON Schema files in ../spec, generated from Manifest and DisplayStrings
  *
- *   frame/frame_page.ts                      the frame's page, an app's frontend in one document, and its policy
+ *   frame/frame_page.ts                      the frame's page, an app's frontend in one document, and its policy, made together
  *   frame/file_pass.ts                       the file pass, which opens an app's files; an entry of its own, @tomatonapp/tomaton-app/file-pass
  *   frame/type_text.ts                      a tomaton's type declarations and its app strings, written as TypeScript types
  *   frame/frontend_types.ts                  the generator of the file an app's frontend is written against
@@ -74,9 +74,10 @@ export { LOCALE_DIRECTORY_PATTERN, LOCALE_PATTERN, MANIFEST_FILE, Manifest, APP_
 export { DisplayStrings, displayStringsFileOf } from './app/metadata/locale_directory/display_strings.ts';
 export { descriptionFileOf } from './app/metadata/locale_directory/description.ts';
 export { PICTURE_FILE } from './app/metadata/images/picture.ts';
+export { APP_ICON_FILE } from './app/metadata/app_icon.ts';
 export { type AppStrings, type AppText, appStringsFileOf } from './app/metadata/locale_directory/app_strings.ts';
 export { agentIconFileOf } from './app/metadata/agent_icons/agent_icon.ts';
-export { FRAME_CSP, frameCspOf, framePageOf } from './frame/frame_page.ts';
+export { type FramePageAndCsp, framePageAndCspOf } from './frame/frame_page.ts';
 export { frontendTypesOf, MESSAGES_VERSION, readFrontendTypes } from './frame/frontend_types.ts';
 
 /** An app that passed every check, with what the checks read of it. */

@@ -64,6 +64,8 @@ It runs in one sandboxed frame on the page, and talks to the page by five messag
 What the frame may not do, since an app's frontend is code nobody reviews line by line:
 
 - No network, no storage and no cookies: no fetch, no external fonts or images, no links out. Emoji and inline SVG are fine.
+- No WebRTC: the frame's page takes `RTCPeerConnection` and the rest away before the app's script runs, since WebRTC reaches any address, and the browsers honour no policy that refuses it.
+- Only the frame's one script runs, the page's own code and then the app's built script, allowed by its hash, so that no code runs before the page's own. A `<script>` made at run time, a frame made from text (`srcdoc`), a `javascript:` address and a handler written in an attribute (`onclick="…"`, in a string of HTML too) do nothing. A handler is added from code: `addEventListener`, or a framework's own, such as React's `onClick`.
 - Pictures and sounds are imported from `fe/asset/` and built into the script, so keep them small.
 - It is handed only what one actor, or the audience, may see. It works out what others did from the change between two views, and must not need more.
 - It plays the views it is given, and no others. A tomaton that wants a part of what an action led to seen on its own gives that state a `showView`.
@@ -209,6 +211,7 @@ A test that reads a description for a word (that it says nothing of the agents, 
 
 - **A picture is a PNG**, and a description shows one as `![what it shows](images/<name>.png)`, from `metadata/images/`. The example draws each as an SVG and has Chrome, with no window, take its picture (`metadata-src/write.ts`), the icons too.
 - **A sound is a file imported from `fe/asset/`, or is made as the frame runs**, with the browser's Web Audio: either is the app's to choose. The example writes its sounds as files with a script (`fe/asset/sounds/write.ts`).
+- **The audio is made only once a `show` says sound is on** (`isSoundOn`), never before: on the site a person may block an app's sound, and its frame then has no `AudioContext` and is told that sound is off ([`frame.md`](frame.md)).
 - **The frame's document is the app's own**: it may set its `lang` from the locale of the words `config` brings. Its height is the page's to set.
 
 **The tools**
