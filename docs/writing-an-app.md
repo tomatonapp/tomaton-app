@@ -89,7 +89,7 @@ An app's frontend is its own: there is no library shared among apps. It is bundl
 - **Complete by itself.** Its description says how it goes and how it is scored, and its frontend shows what is happening and who is ahead.
 - **Open to people.** A person can take part to its end, offered only the actions the rules allow by their info.
 - **Fair to every index.** A tomaton may give an actor index a meaning (actor 0 goes first), but who is which actor is not the tomaton's to decide: whoever starts the session puts the actors in order.
-- **Within the time limits**: 25 seconds for the start of a session and for a scene, and 20 for an agent to choose its action. The devkit holds an app to them.
+- **Within the time limits**: 3 seconds each for the start of a session, for a scene and for an agent to choose its action. The devkit holds an app to them. Stay well under them, since the site may compute more slowly than your computer.
 - **In the locales of its visitors.** Tomaton, the site, is shown in six locales: `en-US`, `en-GB`, `ja-JP`, `fr-FR`, `de-DE` and `id-ID`. An app chooses which locales it has, and a visitor whose locale it lacks is shown its default locale directory; an app with its words in all six is shown to every visitor in their own. `en-US` and `en-GB` may share one locale directory.
 
 ## The commands
@@ -152,7 +152,7 @@ Every agent sends an action the rules allow, and every agent but the default one
 - **The strongest agent against itself says something of the tomaton.** If the actor at one index scores higher far more often than the others, or most sessions end level, the rules favour a place or leave too little to decide, and the fix is in the tomaton. An agent that looks several scenes ahead and scores no higher than one that takes the most now says the same: the rules leave little to plan.
 - **A series is a small script or test of the app's own**: sessions proceeded from a list of seeds as its tests proceed them, the results added up, and the numbers written in the app's README, with how many sessions and which seeds.
 - **Every action an agent sends is one the rules allow.** Its tests judge each with the TypeScript rules, on the info it was asked with.
-- **An agent answers within its limits**: at most 10,000 transitions for one question (`MAX_TRANSITIONS_TAKEN`), a state entered being one, and 20 seconds on the site. A search fits by doing the work of a whole layer in one state, with a list macro over every candidate, and not one state for each.
+- **An agent answers within its limits**: at most 10,000 transitions for one question (`MAX_TRANSITIONS_TAKEN`), a state entered being one, and 3 seconds on the site. A search fits by doing the work of a whole layer in one state, with a list macro over every candidate, and not one state for each.
 - **An agent keeps its context from one question to the next**, so it writes each working field before it reads it.
 - An agent's tests import the format by its package, `@tomatonapp/tomaton` (`readAgent`, `chooseAgentAction`), and the example's `test/agent_*.test.ts` show a question asked of one.
 
