@@ -6,7 +6,7 @@
  * it in a Worker, which has no file system, and the command line holds a
  * directory, so only what reads no file serves both.
  */
-import { reasonsOf } from '@tomatonapp/tomaton';
+import { reasonsOf } from '@tomatonapp/tomaton-v1';
 import { Effect, Schema } from 'effect';
 import { InvalidApp, invalidFile } from './failure.ts';
 

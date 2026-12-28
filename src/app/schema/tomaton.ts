@@ -3,7 +3,7 @@
  * `readTomaton`, the tomaton format's own check, and what that refuses is passed
  * on as a failure of this file.
  */
-import { readTomaton } from '@tomatonapp/tomaton';
+import { readTomaton } from '@tomatonapp/tomaton-v1';
 import { Effect } from 'effect';
 import { InvalidApp } from '../../common/failure.ts';
 import { type AppFiles, readJson } from '../../common/app_files.ts';

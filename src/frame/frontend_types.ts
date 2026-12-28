@@ -9,7 +9,7 @@
  * messages are a public contract: a published app keeps speaking the
  * version its types were generated for.
  */
-import type { ValidTomaton } from '@tomatonapp/tomaton';
+import type { ValidTomaton } from '@tomatonapp/tomaton-v1';
 import { Effect } from 'effect';
 import type { AppFiles } from '../common/app_files.ts';
 import { readManifest } from '../app/manifest.ts';

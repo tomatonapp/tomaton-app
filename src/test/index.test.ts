@@ -154,9 +154,9 @@ describe('@tomatonapp/tomaton-app', () => {
 		expect(programSources.map((file) => readFileSync(file, 'utf8').split('\n')[0])).toEqual(programSources.map(() => '#!/usr/bin/env node'));
 	});
 
-	it('reads @tomatonapp/tomaton from its sources where it is linked, not from what its build wrote, and from its build where it is installed', () => {
-		const expected = isLinkedPackage('@tomatonapp/tomaton') ? 'sources' : 'build';
-		for (const entry of ['@tomatonapp/tomaton', '@tomatonapp/tomaton/test']) {
+	it('reads @tomatonapp/tomaton-v1 from its sources where it is linked, not from what its build wrote, and from its build where it is installed', () => {
+		const expected = isLinkedPackage('@tomatonapp/tomaton-v1') ? 'sources' : 'build';
+		for (const entry of ['@tomatonapp/tomaton-v1', '@tomatonapp/tomaton-v1/test']) {
 			const file = fileURLToPath(import.meta.resolve(entry));
 			expect({ readFrom: readFromOf(file), isThere: existsSync(file) }, entry).toEqual({ readFrom: expected, isThere: true });
 		}

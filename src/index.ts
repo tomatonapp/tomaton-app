@@ -7,8 +7,8 @@
  * An app is given as data, never as a directory (`AppFiles`), and
  * this entry imports nothing of Node's own, so that a Worker may import it:
  * `cli/` is the one folder whose files import from `node:`, and nothing in
- * this entry reaches it. It depends on `@tomatonapp/tomaton`, which checks the
- * tomaton and each agent, and nothing in `tomaton/` imports it.
+ * this entry reaches it. It depends on `@tomatonapp/tomaton-v1`, which checks the
+ * tomaton and each agent, and nothing in `tomaton-v1/` imports it.
  *
  * There is one validator for each type of file of an app, under
  * `app/`, at the same path as the files it checks. Every limit is in
@@ -51,7 +51,7 @@
  *   cli/write_spec.ts                        tomaton-app-spec (npm run spec in a clone)
  *   cli/write_frontend_types.ts              tomaton-app-types <dir> <out file> (npm run types in a clone)
  */
-import type { ValidTomaton, ValidAgent } from '@tomatonapp/tomaton';
+import type { ValidTomaton, ValidAgent } from '@tomatonapp/tomaton-v1';
 import { Effect } from 'effect';
 import type { AppFiles } from './common/app_files.ts';
 import { type LocaleDirectory, readLocaleDirectories } from './locale_directories.ts';

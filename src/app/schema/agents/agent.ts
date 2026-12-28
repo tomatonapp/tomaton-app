@@ -5,7 +5,7 @@
  * format's own check, against the tomaton; what that refuses is passed on as
  * a failure of the agent's file.
  */
-import { readAgent, type ValidTomaton, type ValidAgent } from '@tomatonapp/tomaton';
+import { readAgent, type ValidTomaton, type ValidAgent } from '@tomatonapp/tomaton-v1';
 import { Effect } from 'effect';
 import { countedInWords, InvalidApp, invalidFile } from '../../../common/failure.ts';
 import { filesMatching, type AppFiles, readJson } from '../../../common/app_files.ts';

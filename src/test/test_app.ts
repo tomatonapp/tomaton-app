@@ -1,10 +1,10 @@
 /**
  * What the tests of `src/` share, and the tests of other packages take by the
  * entry `@tomatonapp/tomaton-app/test`: a small valid app, made in memory from
- * Pick Up and its agent (`@tomatonapp/tomaton/test`); ways to change one file of
+ * Pick Up and its agent (`@tomatonapp/tomaton-v1/test`); ways to change one file of
  * it; a PNG of any size; and what a check failed with.
  */
-import { pickUp, taker } from '@tomatonapp/tomaton/test';
+import { pickUp, taker } from '@tomatonapp/tomaton-v1/test';
 import { Effect } from 'effect';
 import type { InvalidApp } from '../common/failure.ts';
 import type { AppFiles } from '../common/app_files.ts';

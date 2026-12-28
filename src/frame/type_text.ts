@@ -3,7 +3,7 @@
  * types: what `frontend_types.ts` puts together into the file an app's
  * frontend is written against.
  */
-import type { ValidTomaton } from '@tomatonapp/tomaton';
+import type { ValidTomaton } from '@tomatonapp/tomaton-v1';
 import type { AppText } from '../app/metadata/locale_directory/app_strings.ts';
 
 /** A type declaration of a tomaton, as the tomaton format reads one. */

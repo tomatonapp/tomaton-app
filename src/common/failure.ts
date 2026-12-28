@@ -1,8 +1,8 @@
 /**
- * Why an app is refused. As in `@tomatonapp/tomaton`, an error stops the check
+ * Why an app is refused. As in `@tomatonapp/tomaton-v1`, an error stops the check
  * where it is found, so an app is refused for the first file found wrong.
  */
-import { InvalidReason } from '@tomatonapp/tomaton';
+import { InvalidReason } from '@tomatonapp/tomaton-v1';
 import { Effect, Schema } from 'effect';
 
 /**

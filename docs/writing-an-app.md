@@ -1,10 +1,10 @@
 # Writing a tomaton app
 
-For whoever writes an app. It tells what a tomaton is, what an app adds to it, and the commands that check, build and run one. The format's details are in [`tomaton`'s README](https://github.com/tomatonapp/tomaton/blob/main/README.md) and its spec, and what an app's files are in [this package's README](../README.md).
+For whoever writes an app. It tells what a tomaton is, what an app adds to it, and the commands that check, build and run one. The format's details are in [`tomaton-v1`'s README](https://github.com/tomatonapp/tomaton-v1/blob/main/README.md) and its spec, and what an app's files are in [this package's README](../README.md).
 
 ## A tomaton
 
-- **A tomaton is an automaton.** It is declared as data, one JSON file, in a format with a published spec ([`spec/`](https://github.com/tomatonapp/tomaton/tree/main/spec) of `tomaton`, as JSON Schema).
+- **A tomaton is an automaton.** It is declared as data, one JSON file, in a format with a published spec ([`spec/`](https://github.com/tomatonapp/tomaton-v1/tree/main/spec) of `tomaton-v1`, as JSON Schema).
 - **Its types are declared in JSON Schema**: the type of its context, of its action, of a view and of the info. **Its expressions are CEL**, which is what is evaluated.
 - **It has states and a context.** A state updates the context (its `assigns`), and the tomaton goes to the next state by what the context then holds (its `next`).
 - **At a `wait` state it stops and asks for its action** from the actors who are active then (`activeActors`). There is one action; a tomaton whose action takes several forms says which in a field of it.
@@ -154,7 +154,7 @@ Every agent sends an action the rules allow, and every agent but the default one
 - **Every action an agent sends is one the rules allow.** Its tests judge each with the TypeScript rules, on the info it was asked with.
 - **An agent answers within its limits**: at most 10,000 transitions for one question (`MAX_TRANSITIONS_TAKEN`), a state entered being one, and 3 seconds on the site. A search fits by doing the work of a whole layer in one state, with a list macro over every candidate, and not one state for each.
 - **An agent keeps its context from one question to the next**, so it writes each working field before it reads it.
-- An agent's tests import the format by its package, `@tomatonapp/tomaton` (`readAgent`, `chooseAgentAction`), and the example's `test/agent_*.test.ts` show a question asked of one.
+- An agent's tests import the format by its package, `@tomatonapp/tomaton-v1` (`readAgent`, `chooseAgentAction`), and the example's `test/agent_*.test.ts` show a question asked of one.
 
 ## Laying out a frontend
 
@@ -190,7 +190,7 @@ What is easy to miss, each learnt by someone who made an app from this guide alo
 
 **The tomaton**
 
-- **Several actors in one scene are applied one at a time.** Each active actor sends one action, and the scene is performed once they all have: the actions are applied in an order shuffled from a seed of the session's, each through the same `wait` state, and one whose sender is no longer active by then is dropped ([`tomaton`'s README](https://github.com/tomatonapp/tomaton/blob/main/README.md), "Actions"). So a tomaton in which everyone chooses together keeps each choice in its context (`context.chosen[actorIndex]`), has as its `activeActors` those who have not chosen yet, and goes on to a state that acts on all the choices once none is left, as [Clover Hour's `schema-src/tomaton.ts`](https://github.com/tomatonapp/example-apps/blob/main/clover-hour/schema-src/tomaton.ts) does.
+- **Several actors in one scene are applied one at a time.** Each active actor sends one action, and the scene is performed once they all have: the actions are applied in an order shuffled from a seed of the session's, each through the same `wait` state, and one whose sender is no longer active by then is dropped ([`tomaton-v1`'s README](https://github.com/tomatonapp/tomaton-v1/blob/main/README.md), "Actions"). So a tomaton in which everyone chooses together keeps each choice in its context (`context.chosen[actorIndex]`), has as its `activeActors` those who have not chosen yet, and goes on to a state that acts on all the choices once none is left, as [Clover Hour's `schema-src/tomaton.ts`](https://github.com/tomatonapp/example-apps/blob/main/clover-hour/schema-src/tomaton.ts) does.
 - **Expressions are CEL**, as the library [`cel-js`](https://github.com/marcbachmann/cel-js) evaluates it, whose README lists everything it has. What an app uses most: the operators and `? :`; `size(list)`; the list macros `list.map(x, …)`, `list.filter(x, …)`, `list.all(x, …)`, `list.exists(x, …)` and `list.exists_one(x, …)`; and `cel.bind(name, value, expression)`, which names a value an expression reads several times. `/` between two whole numbers gives a whole number, rounded towards zero, and `%` its remainder. Beside these are the format's own three: `sum`, and `shuffle` and `random`, which may be called only in the `value` of an assign.
 - **No view is in a record twice.** A view the same as the last one kept for that actor is not kept, so a scene in which nothing an actor sees has changed gives them one view change where two were expected, or none. Tests and a frontend count the views they are given, not the views the states took.
 
@@ -200,7 +200,7 @@ An app's tests are Vitest files in its `test/` folder, and import the packages b
 
 | Entry | What a test does with it | In the example |
 |---|---|---|
-| `@tomatonapp/tomaton` | reads the tomaton and an agent (`readTomaton`, `readAgent`), proceeds a session in memory (`startSession`, `sendAction`, `seedsOf`), asks an agent one question (`chooseAgentAction`) | `test/sessions.ts`, `test/agents.test.ts` |
+| `@tomatonapp/tomaton-v1` | reads the tomaton and an agent (`readTomaton`, `readAgent`), proceeds a session in memory (`startSession`, `sendAction`, `seedsOf`), asks an agent one question (`chooseAgentAction`) | `test/sessions.ts`, `test/agents.test.ts` |
 | `@tomatonapp/devkit/session-in-database`, with `@tomatonapp/session-service` | proceeds a session as a room of the devkit does (`openSessionInDatabase`, `proceedSession`), in a database kept in memory (`openSessionDatabase`, `IN_MEMORY`, `inTransaction`) | `test/sessions.ts` |
 | `@tomatonapp/tomaton-app` and its `/directory` and `/build` | reads the app's folder as the commands do (`readApp`, `readAppDirectory`), builds it (`buildApp`), and holds `fe/messages.ts` equal to what is generated (`readFrontendTypes`) | `test/app.test.ts`, `test/messages.test.ts` |
 | `@tomatonapp/devkit/description` | reads a description as the page draws it (`descriptionTreeOf`) | `test/description.test.ts` |
