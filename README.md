@@ -1,6 +1,8 @@
 # Tomaton app
 
-What an app on version 2 of the tomaton holds, its checks, and what builds one. The tomaton itself, its definition and its expressions are in [`tomaton/README.md`](https://github.com/tomatonapp/tomaton/blob/main/README.md). It is a package of its own, `@tomatonapp/tomaton`, which this one depends on.
+A tomaton is an automaton. A tomaton app is composed of tomatons: it takes actions from its actors, and scores each of them.
+
+This package says what an app holds, checks one and builds one. The tomaton itself, its definition and its expressions are in [`tomaton/README.md`](https://github.com/tomatonapp/tomaton/blob/main/README.md). It is a package of its own, `@tomatonapp/tomaton`, which this one depends on.
 
 **To write an app, begin with [`docs/writing-an-app.md`](docs/writing-an-app.md)**: how its folder is laid out, how to write its rules, its agents and its frontend, and the order of work. This file says what each file must hold.
 
