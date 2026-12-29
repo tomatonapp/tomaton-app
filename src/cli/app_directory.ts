@@ -1,81 +1,67 @@
-/**
- * A directory read into `AppFiles`, so that an app on this computer
- * is checked as the site checks one it is sent. It is the
- * app's second entry, `@tomatonapp/tomaton-app/directory`, apart from the
- * first because it imports `node:fs`.
- */
+/** The folder of an app on this computer, read into `AppFiles`. It is the entry `@tomatonapp/tomaton-app/directory`. */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { Data, Effect } from 'effect';
-import type { AppFiles } from '../common/app_files.ts';
+import type { AppFiles } from '../app/app_files.ts';
+import { MANIFEST_FILE } from '../manifest/manifest.ts';
 
-/** The directory, or something in it, cannot be read as the files of an app. `path` is where, as it was given or under it. */
+/** A folder, or something in it, cannot be read as the files of an app. `path` is where. */
 export class UnreadableDirectory extends Data.TaggedError('UnreadableDirectory')<{ readonly path: string; readonly message: string }> {}
 
-/** Whether a path from the directory has a part that starts with a dot: what the system leaves behind (`.DS_Store`), and folders such as `.git`. */
+/** Gives what `read` reads at `path`, and fails when it throws. */
+const readOrFail = <A>({ path, read }: { readonly path: string; readonly read: () => A }): Effect.Effect<A, UnreadableDirectory> =>
+	Effect.try({ try: read, catch: (error) => new UnreadableDirectory({ path, message: error instanceof Error ? error.message : String(error) }) });
+
+const readBytes = ({ directory, path }: { readonly directory: string; readonly path: string }): Effect.Effect<Uint8Array, UnreadableDirectory> =>
+	readOrFail({ path: join(directory, path), read: () => new Uint8Array(readFileSync(join(directory, path))) });
+
+const checkIsDirectory = Effect.fn(function* (path: string): Effect.fn.Return<void, UnreadableDirectory> {
+	const isDirectory = yield* readOrFail({ path, read: () => statSync(path).isDirectory() });
+	if (!isDirectory) {
+		return yield* new UnreadableDirectory({ path, message: 'is not a directory' });
+	}
+});
+
+/** Whether a path has a part that starts with a dot, which the system and an editor leave behind, such as `.DS_Store`. */
 const isHidden = (path: string): boolean => path.split('/').some((part) => part.startsWith('.'));
 
-const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+/** Gives everything in `directory` and the folders inside it that is not hidden, each with its path from it, written with `/`, in the order the paths sort. */
+const readEntriesUnder = (directory: string) =>
+	readOrFail({ path: directory, read: () => readdirSync(directory, { recursive: true, withFileTypes: true }) }).pipe(
+		Effect.map((entries) =>
+			entries
+				.map((entry) => ({ entry, path: relative(directory, join(entry.parentPath, entry.name)).split(sep).join('/') }))
+				.filter(({ path }) => !isHidden(path))
+				.sort((one, other) => (one.path < other.path ? -1 : 1))),
+	);
 
-const checkIsDirectory = (directory: string) =>
-	Effect.try({
-		try: () => statSync(directory).isDirectory(),
-		catch: (error) => new UnreadableDirectory({ path: directory, message: messageOf(error) }),
-	}).pipe(Effect.flatMap((isDirectory) => (isDirectory ? Effect.void : Effect.fail(new UnreadableDirectory({ path: directory, message: 'is not a directory' })))));
-
-/** Everything in `directory` and the folders inside it, each with its path from `directory`, written with `/`. */
-const entriesUnder = (directory: string) =>
-	Effect.try({
-		try: () => readdirSync(directory, { recursive: true, withFileTypes: true }).map((entry) => ({ entry, path: relative(directory, join(entry.parentPath, entry.name)).split(sep).join('/') })),
-		catch: (error) => new UnreadableDirectory({ path: directory, message: messageOf(error) }),
-	});
-
-const readBytes = ({ directory, path }: { readonly directory: string; readonly path: string }) =>
-	Effect.try({
-		try: () => new Uint8Array(readFileSync(join(directory, path))),
-		catch: (error) => new UnreadableDirectory({ path: join(directory, path), message: messageOf(error) }),
-	});
-
-/**
- * Every file under `directory`, by its path from it, in the order the paths
- * sort, with what is hidden left out. Fails when the directory cannot be
- * read, or holds a link or anything else that is neither a file nor a
- * folder: an app is files.
- */
-export const readAppDirectory = Effect.fnUntraced(function* (directory: string) {
+/** Gives every file under `directory` that is not hidden, by its path from it. Refuses a link and whatever else is neither a file nor a folder. */
+export const readAppDirectory = Effect.fn(function* (directory: string): Effect.fn.Return<AppFiles, UnreadableDirectory> {
 	yield* checkIsDirectory(directory);
-	const entries = (yield* entriesUnder(directory)).filter(({ path }) => !isHidden(path)).sort((one, other) => (one.path < other.path ? -1 : 1));
+	const entries = yield* readEntriesUnder(directory);
 	const strange = entries.find(({ entry }) => !entry.isFile() && !entry.isDirectory());
 	if (strange !== undefined) {
 		return yield* new UnreadableDirectory({ path: join(directory, strange.path), message: 'is neither a file nor a folder: an app is files' });
 	}
-	const filePaths = entries.filter(({ entry }) => entry.isFile()).map(({ path }) => path);
-	const read = yield* Effect.forEach(filePaths, (path) => readBytes({ directory, path }).pipe(Effect.map((bytes) => [path, bytes] as const)));
-	const files: AppFiles = new Map(read);
-	return files;
+	const paths = entries.filter(({ entry }) => entry.isFile()).map(({ path }) => path);
+	const files = yield* Effect.forEach(paths, (path) => readBytes({ directory, path }).pipe(Effect.map((bytes) => [path, bytes] as const)));
+	return new Map(files);
 });
 
-/** The folders of an app's folder that an app takes as they are, beside its `manifest.json`: what its frontend's types are generated from is in them. */
-const TYPE_SOURCE_FOLDERS = ['schema', 'metadata'] as const;
-
-/** The files under `folder` of `directory`, by their paths in the app (`schema/tomaton.json`); none when there is no such folder. */
-export const readFolderOfApp = ({ directory, folder }: { readonly directory: string; readonly folder: string }) =>
+/** Gives the files under `folder` of an app's folder `directory`, each by its path in the app, such as `schema/main.json`, and none when there is no such folder. */
+export const readFolderOfApp = ({ directory, folder }: { readonly directory: string; readonly folder: string }): Effect.Effect<ReadonlyArray<readonly [string, Uint8Array]>, UnreadableDirectory> =>
 	Effect.suspend(() =>
 		existsSync(join(directory, folder))
 			? readAppDirectory(join(directory, folder)).pipe(Effect.map((files) => [...files].map(([path, bytes]) => [`${folder}/${path}`, bytes] as const)))
-			: Effect.succeed([]),
-	);
+			: Effect.succeed([]));
 
-/**
- * What an app's frontend types are generated from (`readFrontendTypes`): the
- * `manifest.json` of `directory`, and every file under its `schema/` and
- * `metadata/`, so an app's own folder will do before its frontend is built.
- * Fails as `readAppDirectory` does, and when there is no `manifest.json`.
- */
-export const readTypeSourcesOfDirectory = Effect.fnUntraced(function* (directory: string) {
+/** The folders of an app's folder that its frontend's types are generated from, beside its `manifest.json`. */
+const TYPE_SOURCE_FOLDERS = ['schema', 'metadata'] as const;
+
+/** Gives what the frontend types of an app are generated from (`readFrontendTypes`): the `manifest.json`, `schema/` and `metadata/` of `directory`, so that an app's own folder will do before its frontend is built. */
+export const readTypeSourcesOfDirectory = Effect.fn(function* (directory: string): Effect.fn.Return<AppFiles, UnreadableDirectory> {
 	yield* checkIsDirectory(directory);
-	const manifest = yield* readBytes({ directory, path: 'manifest.json' });
+	const manifest = yield* readBytes({ directory, path: MANIFEST_FILE });
 	const folders = yield* Effect.forEach(TYPE_SOURCE_FOLDERS, (folder) => readFolderOfApp({ directory, folder }));
-	const files: AppFiles = new Map([['manifest.json', manifest], ...folders.flat()]);
-	return files;
+	return new Map([[MANIFEST_FILE, manifest], ...folders.flat()]);
 });

@@ -47,7 +47,7 @@ describe('tomaton-app-build', () => {
 		const ran = run({ words: ['pick-up'] });
 		expect([ran.status, ran.stderr]).toEqual([0, '']);
 		expect(ran.stdout).toMatch(/^pick-up built in tomaton-apps\/2026\/01\/pick-up\/dist:\n {2}frontend\/script\.js +\d/u);
-		expect(ran.stdout).toMatch(/\n16 files, [\d.]+ K?B\n$/u);
+		expect(ran.stdout).toMatch(/\n20 files, [\d.]+ K?B\n$/u);
 		expect(existsSync(join(filed, 'dist', 'frontend', 'script.js'))).toBe(true);
 	});
 

@@ -9,36 +9,37 @@
  * messages are a public contract: a published app keeps speaking the
  * version its types were generated for.
  */
-import type { ValidTomaton } from '@tomatonapp/tomaton-v1';
+import type { TomatonDefinition } from '@tomatonapp/tomaton';
 import { Effect } from 'effect';
-import type { AppFiles } from '../common/app_files.ts';
-import { readManifest } from '../app/manifest.ts';
-import { type AppStrings, appStringsFileOf, readDefaultAppStrings } from '../app/metadata/locale_directory/app_strings.ts';
-import { TOMATON_FILE, readTomatonFile } from '../app/schema/tomaton.ts';
-import { type NamedDeclarations, toAppStringsText, toTypeText } from './type_text.ts';
+import { type AppFiles, readJson } from '../app/app_files.ts';
+import type { InvalidApp } from '../app/failure.ts';
+import { readManifest } from '../manifest/manifest.ts';
+import { type AppStrings, appStringsFileOf, readDefaultAppStrings } from '../metadata/locale_directory/app_strings.ts';
+import { ACTION, INFO, VIEW } from '../schema/sync/checks/required_fields.ts';
+import { MAIN_FILE } from '../schema/sync/files/file_paths.ts';
+import { readMain } from '../schema/sync/sync_tomatons.ts';
+import { toAppStringsText, toTypeText } from './type_text.ts';
 
 /** The version of the messages the file's types are for: what `ready` says. */
 export const MESSAGES_VERSION = 1;
 
-/** The tomaton's own types: its view, its info, its action and its app strings. */
-const tomatonTypesTextOf = ({ tomaton, appStrings, appStringsFile }: { readonly tomaton: ValidTomaton; readonly appStrings: AppStrings | undefined; readonly appStringsFile: string }): string => {
-	const defs: NamedDeclarations = tomaton.definition.$defs ?? {};
-	return [
-		"/** What an actor, or the audience, is shown at one point of a session: the tomaton's `viewSchema`. */",
-		`export type View = ${toTypeText({ declaration: tomaton.definition.mainFunction.viewSchema, defs, depth: 0 })};`,
+/** The app's own types: its view, its info and its action, which are three objects of the `$defs` of `main.json`, and its app strings. */
+const appTypesTextOf = ({ main: { $defs: defs }, appStrings, appStringsFile }: { readonly main: TomatonDefinition; readonly appStrings: AppStrings | undefined; readonly appStringsFile: string }): string =>
+	[
+		`/** What an actor, or the audience, is shown at one point of a session: \`View\` of ${MAIN_FILE}. */`,
+		`export type View = ${toTypeText({ schema: VIEW, defs, depth: 0 })};`,
 		'',
-		"/** What an actor chooses the action from, worked out for them alone: the tomaton's `infoSchema`. Never for the audience. */",
-		`export type Info = ${toTypeText({ declaration: tomaton.definition.mainFunction.infoSchema, defs, depth: 0 })};`,
+		`/** What an actor chooses the action from, worked out for them alone: \`Info\` of ${MAIN_FILE}. Never for the audience. */`,
+		`export type Info = ${toTypeText({ schema: INFO, defs, depth: 0 })};`,
 		'',
-		"/** The tomaton's one action, which an actor sends: the tomaton's `actionSchema`. */",
-		`export type TomatonAction = ${toTypeText({ declaration: tomaton.definition.actionSchema, defs, depth: 0 })};`,
+		`/** The tomaton's one action, which an actor sends: \`Action\` of ${MAIN_FILE}. */`,
+		`export type TomatonAction = ${toTypeText({ schema: ACTION, defs, depth: 0 })};`,
 		'',
 		`/** The app's own words in one locale, as ${appStringsFile} has them${appStrings === undefined ? ' (the app has none)' : ''}: every locale directory's have this shape. */`,
 		`export type Strings = ${toAppStringsText({ value: appStrings ?? {}, depth: 0 })};`,
 	].join('\n');
-};
 
-/** The five messages, with the tomaton's types in them, as the frame reads and sends them. Their fields are the site's, written apart in `session-controller/src/messenger/messages.ts`: a test of the devkit checks that a message of the one is a message of the other. */
+/** The five messages, with the app's types in them, as the frame reads and sends them. The site's end of them is written apart, in the session controller, and a test of the devkit checks that the two say the same. */
 const MESSAGES_TEXT = `/** One actor of the session, in actor order, as the site tells the frame. */
 export type Actor = {
 	/** The name they take part under: a person's own, or an agent's in the person's locale. */
@@ -103,7 +104,7 @@ export type ReadyMessage = { readonly type: 'ready'; readonly version: ${MESSAGE
  */
 export type ShownMessage = { readonly type: 'shown'; readonly showNumber: number };
 
-/** The action the person chose, for the view shown: a value of the tomaton's \`actionSchema\`. */
+/** The action the person chose, for the view shown: a value of the tomaton's \`Action\`. */
 export type ActionMessage = { readonly type: 'action'; readonly action: TomatonAction };
 
 /** What the frame tells the site. */
@@ -112,7 +113,7 @@ export type MessageToSite = ReadyMessage | ShownMessage | ActionMessage;`;
 /** The first lines of the file: where it was generated from, by what, and what it is for. */
 const headerOf = ({ appStringsFile }: { readonly appStringsFile: string }): string =>
 	[
-		`// Generated from ${TOMATON_FILE} and ${appStringsFile} by tomaton-app-types. Do not edit.`,
+		`// Generated from ${MAIN_FILE} and ${appStringsFile} by tomaton-app-types. Do not edit.`,
 		'//',
 		"// The types of what this app's frontend and the site say to each other: the",
 		'// frame listens with window.addEventListener(\'message\', ...) and reads a',
@@ -123,27 +124,22 @@ const headerOf = ({ appStringsFile }: { readonly appStringsFile: string }): stri
 		'// with the number of the "show", once its view change has been played to its end.',
 	].join('\n');
 
-/**
- * The file an app's frontend is written against: the types of `tomaton` and of
- * `appStrings`, and the five messages with those in them. `appStrings` is
- * the default locale directory's, or none for an app with no words of its
- * own, and `defaultLocaleDirectory` names the file they were read from.
- */
-export const frontendTypesOf = ({ tomaton, appStrings, defaultLocaleDirectory }: { readonly tomaton: ValidTomaton; readonly appStrings: AppStrings | undefined; readonly defaultLocaleDirectory: string }): string => {
+/** The file an app's frontend is written against, as text. `appStrings` is the default locale directory's, or `undefined` for an app with no words of its own. */
+const frontendTypesOf = ({ main, appStrings, defaultLocaleDirectory }: { readonly main: TomatonDefinition; readonly appStrings: AppStrings | undefined; readonly defaultLocaleDirectory: string }): string => {
 	const appStringsFile = appStringsFileOf(defaultLocaleDirectory);
-	return `${[headerOf({ appStringsFile }), tomatonTypesTextOf({ tomaton, appStrings, appStringsFile }), MESSAGES_TEXT].join('\n\n')}\n`;
+	return `${[headerOf({ appStringsFile }), appTypesTextOf({ main, appStrings, appStringsFile }), MESSAGES_TEXT].join('\n\n')}\n`;
 };
 
 /**
- * The file an app's frontend is written against, from the files of its
- * app that it needs: `manifest.json`, `schema/tomaton.json` and the default
- * locale directory's `app-strings.json`, each checked as `readApp`
- * checks it. The frontend is not needed, nor anything else of the app:
- * the types are generated before the frontend is built.
+ * Gives the file an app's frontend is written against, as text, from the files
+ * of the app that it is made of: `manifest.json`, `schema/main.json` and the
+ * default locale directory's `app-strings.json`, each checked as `validateApp`
+ * checks it. Nothing else of the app is needed, since the types are generated
+ * before the frontend is built.
  */
-export const readFrontendTypes = Effect.fn('readFrontendTypes')(function* (files: AppFiles) {
+export const readFrontendTypes = Effect.fn('readFrontendTypes')(function* (files: AppFiles): Effect.fn.Return<string, InvalidApp> {
 	const manifest = yield* readManifest(files);
-	const tomaton = yield* readTomatonFile(files);
+	const main = yield* readJson({ files, file: MAIN_FILE }).pipe(Effect.flatMap(readMain));
 	const appStrings = yield* readDefaultAppStrings({ files, manifest });
-	return frontendTypesOf({ tomaton, appStrings, defaultLocaleDirectory: manifest.defaultLocaleDirectory });
+	return frontendTypesOf({ main, appStrings, defaultLocaleDirectory: manifest.defaultLocaleDirectory });
 });

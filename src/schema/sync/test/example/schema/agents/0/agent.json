@@ -1,0 +1,29 @@
+{
+  "$defs": {
+    "Action": { "type": "object", "properties": { "count": { "type": "integer" } }, "required": ["count"], "additionalProperties": false },
+    "Info": {
+      "type": "object",
+      "properties": { "stones": { "type": "integer" }, "current": { "type": "integer" } },
+      "required": ["stones", "current"],
+      "additionalProperties": false
+    }
+  },
+  "context": { "type": "object", "properties": { "count": { "type": "integer" } }, "required": ["count"], "additionalProperties": false },
+  "input": {
+    "type": "object",
+    "properties": { "actors": { "type": "array", "items": { "type": "integer" } }, "actorIndex": { "type": "integer" }, "info": { "$ref": "#/$defs/Info" } },
+    "required": ["actors", "actorIndex", "info"],
+    "additionalProperties": false
+  },
+  "states": {
+    "start": {
+      "assigns": [
+        { "path": { "expression": "ctx.count", "scope": ["ctx"] }, "value": { "expression": "info.stones % 4 == 0 ? random(1, 3) : info.stones % 4", "scope": ["info", "random"] } }
+      ],
+      "next": { "expression": "to.final", "scope": ["to"] }
+    }
+  },
+  "extractors": {
+    "action": { "expression": "Action(ctx.count)", "scope": ["ctx", "Action"], "returns": { "$ref": "#/$defs/Action" } }
+  }
+}

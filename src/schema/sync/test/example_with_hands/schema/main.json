@@ -1,0 +1,88 @@
+{
+  "$defs": {
+    "Action": { "type": "object", "properties": { "card": { "type": "integer" } }, "required": ["card"], "additionalProperties": false },
+    "Info": {
+      "type": "object",
+      "properties": { "pile": { "type": "array", "items": { "type": "integer" } }, "hand": { "type": "array", "items": { "type": "integer" } } },
+      "required": ["pile", "hand"],
+      "additionalProperties": false
+    },
+    "Step": {
+      "type": "object",
+      "properties": {
+        "pile": { "type": "array", "items": { "type": "integer" } },
+        "hands": { "type": "array", "items": { "type": "array", "items": { "type": "integer" } } }
+      },
+      "required": ["pile", "hands"],
+      "additionalProperties": false
+    },
+    "View": {
+      "type": "object",
+      "properties": { "pile": { "type": "array", "items": { "type": "integer" } }, "hand": { "type": "array", "items": { "type": "integer" } } },
+      "required": ["pile", "hand"],
+      "additionalProperties": false
+    }
+  },
+  "context": {
+    "type": "object",
+    "properties": {
+      "deck": { "type": "array", "items": { "type": "integer" } },
+      "hands": { "type": "array", "items": { "type": "array", "items": { "type": "integer" } } },
+      "pile": { "type": "array", "items": { "type": "integer" } },
+      "scores": { "type": "array", "items": { "type": "integer" } },
+      "steps": { "type": "array", "items": { "$ref": "#/$defs/Step" } }
+    },
+    "required": ["deck", "hands", "pile", "scores", "steps"],
+    "additionalProperties": false
+  },
+  "input": {
+    "type": "object",
+    "properties": { "actors": { "type": "array", "items": { "type": "integer" } }, "actorIndex": { "type": "integer" }, "action": { "$ref": "#/$defs/Action" } },
+    "required": ["actors", "actorIndex", "action"],
+    "additionalProperties": false
+  },
+  "states": {
+    "start": {
+      "assigns": [
+        { "path": { "expression": "ctx.steps", "scope": ["ctx"] }, "value": { "expression": "[]", "scope": [] } },
+        {
+          "path": { "expression": "ctx.pile", "scope": ["ctx"] },
+          "value": { "expression": "ctx.pile + [action.card in ctx.hands[actorIndex] ? action.card : ctx.hands[actorIndex][0]]", "scope": ["ctx", "action", "actorIndex"] }
+        },
+        {
+          "path": { "expression": "ctx.hands[actorIndex]", "scope": ["ctx", "actorIndex"] },
+          "value": { "expression": "ctx.hands[actorIndex].filter(card, !(card in ctx.pile))", "scope": ["ctx", "actorIndex"] }
+        },
+        {
+          "path": { "expression": "ctx.scores[actorIndex]", "scope": ["ctx", "actorIndex"] },
+          "value": {
+            "expression": "ctx.scores[actorIndex] + (size(ctx.pile) > 1 && ctx.pile[size(ctx.pile) - 1] > ctx.pile[size(ctx.pile) - 2] ? 1 : 0)",
+            "scope": ["ctx", "actorIndex"]
+          }
+        },
+        { "path": { "expression": "ctx.steps", "scope": ["ctx"] }, "value": { "expression": "ctx.steps + [Step(ctx.pile, ctx.hands)]", "scope": ["ctx", "Step"] } }
+      ],
+      "next": { "expression": "to.final", "scope": ["to"] }
+    }
+  },
+  "extractors": {
+    "activeActors": {
+      "expression": "ctx.hands.all(hand, size(hand) == 0) ? [] : [size(ctx.pile) % size(actors)]",
+      "scope": ["ctx", "actors"],
+      "returns": { "type": "array", "items": { "type": "integer" } }
+    },
+    "info": { "expression": "Info(ctx.pile, ctx.hands[actorIndex])", "scope": ["ctx", "Info", "actorIndex"], "returns": { "$ref": "#/$defs/Info" } },
+    "views": {
+      "expression": "actors.map(a, ctx.steps.map(step, View(step.pile, step.hands[a])))",
+      "scope": ["actors", "ctx", "View"],
+      "returns": { "type": "array", "items": { "type": "array", "items": { "$ref": "#/$defs/View" } } }
+    },
+    "audienceViews": {
+      "expression": "ctx.steps.map(step, View(step.pile, []))",
+      "scope": ["ctx", "View"],
+      "returns": { "type": "array", "items": { "$ref": "#/$defs/View" } }
+    },
+    "isOver": { "expression": "ctx.hands.all(hand, size(hand) == 0)", "scope": ["ctx"], "returns": { "type": "boolean" } },
+    "result": { "expression": "ctx.scores", "scope": ["ctx"], "returns": { "type": "array", "items": { "type": "integer" } } }
+  }
+}

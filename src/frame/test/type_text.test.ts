@@ -1,48 +1,45 @@
-/** A tomaton's type declarations, and its app strings, written as TypeScript types. */
+/** The types of a tomaton's `$defs`, and an app's strings, written as TypeScript types. */
+import type { CelValueSchema } from '@tomatonapp/tomaton';
 import { describe, expect, it } from 'vitest';
-import { type NamedDeclarations, type TypeDeclaration, toAppStringsText, toObjectText, toPropertyKey, toStringLiteral, toTypeText } from '../type_text.ts';
+import { BOOL, INT, listOf, objectOf, refTo, STRING } from '../../test/schema_json.ts';
+import { type NamedObjects, toAppStringsText, toObjectText, toPropertyKey, toTypeText } from '../type_text.ts';
 
-const NO_DEFS: NamedDeclarations = {};
-
-const textOf = (declaration: TypeDeclaration, defs: NamedDeclarations = NO_DEFS): string => toTypeText({ declaration, defs, depth: 0 });
+const textOf = (schema: CelValueSchema, defs: Readonly<Record<string, object>> = {}): string => toTypeText({ schema, defs: defs as NamedObjects, depth: 0 });
 
 describe('toTypeText', () => {
 	it('writes each form as its TypeScript type', () => {
-		expect(textOf({ type: 'string', maxLength: 10 })).toBe('string');
-		expect(textOf({ type: 'string', enum: ['north', "it's"] })).toBe("'north' | 'it\\'s'");
-		expect(textOf({ type: 'integer', minimum: 0 })).toBe('number');
+		expect(textOf(STRING)).toBe('string');
+		expect(textOf(INT)).toBe('number');
 		expect(textOf({ type: 'number' })).toBe('number');
-		expect(textOf({ type: 'boolean' })).toBe('boolean');
-		expect(textOf({ type: 'array', items: { type: 'array', items: { type: 'boolean' }, maxItems: 2 }, maxItems: 3 })).toBe('ReadonlyArray<ReadonlyArray<boolean>>');
+		expect(textOf(BOOL)).toBe('boolean');
+		expect(textOf({ type: 'array', items: { type: 'array', items: BOOL } })).toBe('ReadonlyArray<ReadonlyArray<boolean>>');
 	});
 
-	it('writes a struct with every field readonly and none optional, a description as a comment over its field', () => {
-		const declaration: TypeDeclaration = {
-			type: 'object',
-			additionalProperties: false,
-			required: ['scene', 'names'],
-			properties: { scene: { type: 'integer', description: 'How many scenes there were.' }, names: { type: 'array', maxItems: 4, items: { type: 'string', maxLength: 9 } } },
+	it('writes an object where it is referred to, with every field readonly and none optional, and one inside another a level deeper', () => {
+		const defs = { Stage: objectOf({ scene: INT, names: listOf(STRING), at: refTo('Point') }), Point: objectOf({ x: INT }), Nothing: objectOf({}) };
+		expect(textOf(refTo('Stage'), defs)).toBe('{\n\treadonly scene: number;\n\treadonly names: ReadonlyArray<string>;\n\treadonly at: {\n\t\treadonly x: number;\n\t};\n}');
+		expect(textOf({ type: 'array', items: refTo('Point') }, defs)).toBe('ReadonlyArray<{\n\treadonly x: number;\n}>');
+		expect(textOf(refTo('Nothing'), defs)).toBe('Readonly<Record<string, never>>');
+	});
+
+	it('writes a text with an `enum` as the union of its texts, each as JSON writes it, and in brackets in a list', () => {
+		const words = { type: 'string', enum: ['LIFT', 'SANDBAG'], maxLength: 7 } as const;
+		expect(textOf(words)).toBe('"LIFT" | "SANDBAG"');
+		expect(textOf({ type: 'array', items: words })).toBe('ReadonlyArray<("LIFT" | "SANDBAG")>');
+		expect(textOf({ type: 'array', items: { type: 'array', items: words } })).toBe('ReadonlyArray<ReadonlyArray<("LIFT" | "SANDBAG")>>');
+		expect(textOf({ type: 'string', enum: ['say "yes"', 'a\\b', 'two\nlines', ''] })).toBe(String.raw`"say \"yes\"" | "a\\b" | "two\nlines" | ""`);
+	});
+
+	it("writes a field's description above it, at its depth, and not those of what it refers to or holds", () => {
+		const defs = {
+			Stage: objectOf({ scene: { ...INT, description: 'From 1' }, at: { ...refTo('Point'), description: 'Where' }, names: listOf({ ...STRING, description: 'A name' }) }),
+			Point: { ...objectOf({ x: { ...INT, description: 'Across' } }), description: 'A point' },
 		};
-		expect(textOf(declaration)).toBe('{\n\t/** How many scenes there were. */\n\treadonly scene: number;\n\treadonly names: ReadonlyArray<string>;\n}');
+		expect(textOf(refTo('Stage'), defs)).toBe('{\n\t/** From 1 */\n\treadonly scene: number;\n\t/** Where */\n\treadonly at: {\n\t\t/** Across */\n\t\treadonly x: number;\n\t};\n\treadonly names: ReadonlyArray<string>;\n}');
 	});
 
-	it('indents a struct inside another one level deeper', () => {
-		const inner: TypeDeclaration = { type: 'object', additionalProperties: false, required: ['x'], properties: { x: { type: 'integer' } } };
-		expect(textOf({ type: 'object', additionalProperties: false, required: ['at'], properties: { at: inner } })).toBe('{\n\treadonly at: {\n\t\treadonly x: number;\n\t};\n}');
-	});
-
-	it('writes a reference out where it is used', () => {
-		const defs: NamedDeclarations = { Actor: { type: 'integer', minimum: 0, maximum: 7 }, Votes: { type: 'array', maxItems: 8, items: { $ref: '#/$defs/Actor' } } };
-		expect(textOf({ $ref: '#/$defs/Votes' }, defs)).toBe('ReadonlyArray<number>');
-	});
-
-	it('throws for a reference to a type that is not there, which the validator refuses before', () => {
-		expect(() => textOf({ $ref: '#/$defs/Missing' })).toThrow('#/$defs/Missing refers to no type');
-	});
-
-	it('breaks up the end of a comment inside a description', () => {
-		const declaration: TypeDeclaration = { type: 'object', additionalProperties: false, required: ['x'], properties: { x: { type: 'integer', description: 'ends */ here' } } };
-		expect(textOf(declaration)).toContain('/** ends * / here */');
+	it('throws for a reference to a type that is not there, which the tomaton refuses before', () => {
+		expect(() => textOf(refTo('Missing'))).toThrow('#/$defs/Missing refers to no type');
 	});
 });
 
@@ -75,16 +72,20 @@ describe('toPropertyKey', () => {
 	});
 });
 
-describe('toStringLiteral', () => {
-	it('writes a text in single quotes, escaping what must be', () => {
-		expect(toStringLiteral('THROW')).toBe("'THROW'");
-		expect(toStringLiteral('say "hi"')).toBe('\'say "hi"\'');
-		expect(toStringLiteral("it's\n")).toBe("'it\\'s\\n'");
-	});
-});
-
 describe('toObjectText', () => {
+	it.each([
+		{ of: 'several lines', description: ' One\n\ttwo\r\nthree\u2028four ', comment: '/** One two three four */' },
+		{ of: 'an end of a comment', description: 'All of a*/b/* and **//', comment: '/** All of a* /b/* and ** // */' },
+		{ of: 'a star before a line break and a slash', description: 'a*\n/b', comment: '/** a* /b */' },
+	])('writes a description of $of as one comment on one line', ({ description, comment }) => {
+		expect(toObjectText({ fields: [{ key: 'name', text: 'string', description }], depth: 0 })).toBe(`{\n\t${comment}\n\treadonly name: string;\n}`);
+	});
+
+	it.each([undefined, '', ' \n '])('writes no comment for the description %j', (description) => {
+		expect(toObjectText({ fields: [{ key: 'name', text: 'string', description }], depth: 0 })).toBe('{\n\treadonly name: string;\n}');
+	});
+
 	it('writes the fields given, one level deeper than the object', () => {
-		expect(toObjectText({ fields: [{ key: 'name', text: "'END'" }], depth: 1 })).toBe("{\n\t\treadonly name: 'END';\n\t}");
+		expect(toObjectText({ fields: [{ key: 'name', text: 'string' }], depth: 1 })).toBe("{\n\t\treadonly name: string;\n\t}");
 	});
 });

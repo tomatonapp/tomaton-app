@@ -1,0 +1,33 @@
+{
+  "$defs": {
+    "View": {
+      "type": "object",
+      "properties": { "stones": { "type": "integer" }, "current": { "type": "integer" } },
+      "required": ["stones", "current"],
+      "additionalProperties": false
+    }
+  },
+  "context": {
+    "type": "object",
+    "properties": {
+      "stones": { "type": "integer" },
+      "current": { "type": "integer" },
+      "scores": { "type": "array", "items": { "type": "integer" } },
+      "isOver": { "type": "boolean" },
+      "views": { "type": "array", "items": { "$ref": "#/$defs/View" } }
+    },
+    "required": ["stones", "current", "scores", "isOver", "views"],
+    "additionalProperties": false
+  },
+  "input": { "type": "object", "properties": { "actors": { "type": "array", "items": { "type": "integer" } } }, "required": ["actors"], "additionalProperties": false },
+  "states": {
+    "start": {
+      "assigns": [
+        { "path": { "expression": "ctx.stones", "scope": ["ctx"] }, "value": { "expression": "random(10, 20)", "scope": ["random"] } },
+        { "path": { "expression": "ctx.scores", "scope": ["ctx"] }, "value": { "expression": "actors.map(p, 0)", "scope": ["actors"] } },
+        { "path": { "expression": "ctx.views", "scope": ["ctx"] }, "value": { "expression": "[View(ctx.stones, ctx.current)]", "scope": ["ctx", "View"] } }
+      ],
+      "next": { "expression": "to.final", "scope": ["to"] }
+    }
+  }
+}

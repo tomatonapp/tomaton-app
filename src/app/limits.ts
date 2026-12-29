@@ -1,0 +1,56 @@
+/** Every limit an app is checked against, but those that the tomaton holds a definition to. */
+
+const KB = 1024;
+const MB = 1024 * KB;
+
+export const APP_LIMITS = {
+	/** The app as a whole. */
+	wholeApp: {
+		maxFiles: 256,
+		/** The most its files may take together. */
+		maxBytes: 10 * MB,
+	},
+	/** Any file that is read as JSON. */
+	json: { maxBytes: 1 * MB },
+	/** The definition of a tomaton: `main.json`, `init.json` and each `agent.json`. */
+	definition: {
+		/** How many lists and objects may be inside one another, the whole file among them. Code that goes through a type calls itself for each, and would overflow the stack. */
+		maxDepth: 64,
+	},
+	/** `manifest.json`. */
+	manifest: {
+		/** The most actors a session of the app may have. */
+		maxActors: 100,
+		/** The most agents an app may have. */
+		maxAgents: 100,
+		/** The most locales `localeDirectories` may map. */
+		maxLocales: 64,
+	},
+	/** `metadata/<directory>/display-strings.json`. */
+	displayStrings: {
+		/** The most characters the app's title may have, and each agent's name. */
+		maxNameLength: 64,
+	},
+	/** `metadata/<directory>/app-strings.json`. */
+	appStrings: {
+		maxBytes: 64 * KB,
+		/** How many lists and objects may be inside one another. */
+		maxDepth: 64,
+	},
+	/** `metadata/<directory>/description.md`. */
+	description: { maxBytes: 64 * KB },
+	/** `metadata/images/<name>.png`. */
+	pictures: {
+		/** The most pictures an app may have, every locale directory's together. */
+		maxCount: 12,
+		maxBytes: 512 * KB,
+		/** The most pixels a side, which stops a small file that unfolds to a huge picture. */
+		maxSide: 2000,
+	},
+	/** `metadata/app-icon.png`. `maxSide` is in pixels. */
+	appIcon: { maxBytes: 64 * KB, maxSide: 256 },
+	/** `metadata/agent-icons/<n>.png`. `maxSide` is in pixels. */
+	agentIcons: { maxBytes: 16 * KB, maxSide: 128 },
+	/** `frontend/script.js`, with its art and sounds inside. */
+	script: { maxBytes: 4 * MB },
+} as const;

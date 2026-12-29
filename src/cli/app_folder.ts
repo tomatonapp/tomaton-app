@@ -7,6 +7,7 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { Data, Effect } from 'effect';
+import { MAIN_FILE } from '../schema/sync/files/file_paths.ts';
 
 /**
  * Where the apps are found by name, in the folder a command runs in, which
@@ -42,12 +43,12 @@ const isWrittenAsPath = (given: string): boolean => given.includes('/') || given
 
 /**
  * The folders of the apps called `appName` in `directory` or under it: an app
- * is a folder with a `schema/tomaton.json`, and its name is the folder's own.
+ * is a folder with a `schema/main.json`, and its name is the folder's own.
  * An app's folder is not searched for more apps, nor a folder whose name
  * starts with a dot.
  */
 const appFoldersNamed = ({ appName, directory }: { readonly appName: string; readonly directory: string }): ReadonlyArray<string> => {
-	if (existsSync(join(directory, 'schema', 'tomaton.json'))) {
+	if (existsSync(join(directory, MAIN_FILE))) {
 		return basename(directory) === appName ? [directory] : [];
 	}
 	return readdirSync(directory, { withFileTypes: true })

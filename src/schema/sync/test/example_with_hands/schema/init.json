@@ -1,0 +1,37 @@
+{
+  "$defs": {
+    "Step": {
+      "type": "object",
+      "properties": {
+        "pile": { "type": "array", "items": { "type": "integer" } },
+        "hands": { "type": "array", "items": { "type": "array", "items": { "type": "integer" } } }
+      },
+      "required": ["pile", "hands"],
+      "additionalProperties": false
+    }
+  },
+  "context": {
+    "type": "object",
+    "properties": {
+      "deck": { "type": "array", "items": { "type": "integer" } },
+      "hands": { "type": "array", "items": { "type": "array", "items": { "type": "integer" } } },
+      "pile": { "type": "array", "items": { "type": "integer" } },
+      "scores": { "type": "array", "items": { "type": "integer" } },
+      "steps": { "type": "array", "items": { "$ref": "#/$defs/Step" } }
+    },
+    "required": ["deck", "hands", "pile", "scores", "steps"],
+    "additionalProperties": false
+  },
+  "input": { "type": "object", "properties": { "actors": { "type": "array", "items": { "type": "integer" } } }, "required": ["actors"], "additionalProperties": false },
+  "states": {
+    "start": {
+      "assigns": [
+        { "path": { "expression": "ctx.deck", "scope": ["ctx"] }, "value": { "expression": "shuffle(ctx.deck)", "scope": ["ctx", "shuffle"] } },
+        { "path": { "expression": "ctx.hands", "scope": ["ctx"] }, "value": { "expression": "actors.map(a, [ctx.deck[2 * a], ctx.deck[2 * a + 1]])", "scope": ["actors", "ctx"] } },
+        { "path": { "expression": "ctx.scores", "scope": ["ctx"] }, "value": { "expression": "actors.map(a, 0)", "scope": ["actors"] } },
+        { "path": { "expression": "ctx.steps", "scope": ["ctx"] }, "value": { "expression": "[Step(ctx.pile, ctx.hands)]", "scope": ["ctx", "Step"] } }
+      ],
+      "next": { "expression": "to.final", "scope": ["to"] }
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "$defs": {
+    "Action": { "type": "object", "properties": { "count": { "type": "integer" } }, "required": ["count"], "additionalProperties": false },
+    "Info": {
+      "type": "object",
+      "properties": { "stones": { "type": "integer" }, "current": { "type": "integer" } },
+      "required": ["stones", "current"],
+      "additionalProperties": false
+    },
+    "View": {
+      "type": "object",
+      "properties": { "stones": { "type": "integer" }, "current": { "type": "integer" } },
+      "required": ["stones", "current"],
+      "additionalProperties": false
+    }
+  },
+  "context": {
+    "type": "object",
+    "properties": {
+      "stones": { "type": "integer" },
+      "current": { "type": "integer" },
+      "scores": { "type": "array", "items": { "type": "integer" } },
+      "isOver": { "type": "boolean" },
+      "views": { "type": "array", "items": { "$ref": "#/$defs/View" } }
+    },
+    "required": ["stones", "current", "scores", "isOver", "views"],
+    "additionalProperties": false
+  },
+  "input": {
+    "type": "object",
+    "properties": { "actors": { "type": "array", "items": { "type": "integer" } }, "actorIndex": { "type": "integer" }, "action": { "$ref": "#/$defs/Action" } },
+    "required": ["actors", "actorIndex", "action"],
+    "additionalProperties": false
+  },
+  "states": {
+    "start": {
+      "assigns": [{ "path": { "expression": "ctx.views", "scope": ["ctx"] }, "value": { "expression": "[]", "scope": [] } }],
+      "next": { "expression": "action.count >= 1 && action.count <= 3 && action.count <= ctx.stones ? to.take : to.goOn", "scope": ["action", "ctx", "to"] }
+    },
+    "take": {
+      "assigns": [
+        { "path": { "expression": "ctx.stones", "scope": ["ctx"] }, "value": { "expression": "ctx.stones - action.count", "scope": ["ctx", "action"] } },
+        { "path": { "expression": "ctx.isOver", "scope": ["ctx"] }, "value": { "expression": "ctx.stones == 0", "scope": ["ctx"] } },
+        { "path": { "expression": "ctx.scores[actorIndex]", "scope": ["ctx", "actorIndex"] }, "value": { "expression": "ctx.isOver ? 1 : 0", "scope": ["ctx"] } }
+      ],
+      "next": { "expression": "to.goOn", "scope": ["to"] }
+    },
+    "goOn": {
+      "assigns": [
+        { "path": { "expression": "ctx.current", "scope": ["ctx"] }, "value": { "expression": "(ctx.current + 1) % size(actors)", "scope": ["ctx", "actors"] } },
+        { "path": { "expression": "ctx.views", "scope": ["ctx"] }, "value": { "expression": "ctx.views + [View(ctx.stones, ctx.current)]", "scope": ["ctx", "View"] } }
+      ],
+      "next": { "expression": "to.final", "scope": ["to"] }
+    }
+  },
+  "extractors": {
+    "activeActors": { "expression": "ctx.isOver ? [] : [ctx.current]", "scope": ["ctx"], "returns": { "type": "array", "items": { "type": "integer" } } },
+    "info": { "expression": "Info(ctx.stones, ctx.current)", "scope": ["ctx", "Info"], "returns": { "$ref": "#/$defs/Info" } },
+    "views": {
+      "expression": "actors.map(a, ctx.views)",
+      "scope": ["actors", "ctx"],
+      "returns": { "type": "array", "items": { "type": "array", "items": { "$ref": "#/$defs/View" } } }
+    },
+    "audienceViews": { "expression": "ctx.views", "scope": ["ctx"], "returns": { "type": "array", "items": { "$ref": "#/$defs/View" } } },
+    "isOver": { "expression": "ctx.isOver", "scope": ["ctx"], "returns": { "type": "boolean" } },
+    "result": { "expression": "ctx.scores", "scope": ["ctx"], "returns": { "type": "array", "items": { "type": "integer" } } }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "$defs": {
+    "Action": { "type": "object", "properties": { "card": { "type": "integer" } }, "required": ["card"], "additionalProperties": false },
+    "Info": {
+      "type": "object",
+      "properties": { "pile": { "type": "array", "items": { "type": "integer" } }, "hand": { "type": "array", "items": { "type": "integer" } } },
+      "required": ["pile", "hand"],
+      "additionalProperties": false
+    }
+  },
+  "context": { "type": "object", "properties": {}, "required": [], "additionalProperties": false },
+  "input": {
+    "type": "object",
+    "properties": { "actors": { "type": "array", "items": { "type": "integer" } }, "actorIndex": { "type": "integer" }, "info": { "$ref": "#/$defs/Info" } },
+    "required": ["actors", "actorIndex", "info"],
+    "additionalProperties": false
+  },
+  "states": { "start": { "assigns": [], "next": { "expression": "to.final", "scope": ["to"] } } },
+  "extractors": {
+    "action": { "expression": "Action(info.hand[size(info.hand) - 1])", "scope": ["info", "Action"], "returns": { "$ref": "#/$defs/Action" } }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 2,
+  "type": "sync",
+  "actors": { "min": 2, "max": 5 },
+  "agentCount": 1,
+  "localeDirectories": { "en-US": "en" },
+  "defaultLocaleDirectory": "en"
+}

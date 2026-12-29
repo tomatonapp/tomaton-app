@@ -5,16 +5,16 @@
  * `frontend/styles.css`; nothing else of the folder goes in. It is the entry
  * `@tomatonapp/tomaton-app/build`.
  *
- * The app is put together in memory and checked with `readApp` before
+ * The app is put together in memory and checked with `validateApp` before
  * anything is written, so what is checked is what is written, the frontend
  * too.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative } from 'node:path';
 import { Data, Effect } from 'effect';
-import type { AppFiles } from '../common/app_files.ts';
-import { type InvalidApp, messageOfInvalidApp } from '../common/failure.ts';
-import { readApp } from '../index.ts';
+import type { AppFiles } from '../app/app_files.ts';
+import { type InvalidApp, messageOfInvalidApp } from '../app/failure.ts';
+import { validateApp } from '../validate_app.ts';
 import { readFolderOfApp, type UnreadableDirectory } from './app_directory.ts';
 import { shownPath } from './app_folder.ts';
 import { bundleViewer, type NoViewer, requireViewerOf, type ViewerBundle, type ViewerDoesNotBuild } from './viewer_bundle.ts';
@@ -87,10 +87,7 @@ const readAppFiles = ({ appFolder, manifestBytes, bundle }: { readonly appFolder
 
 /** Fails unless `files`, built from `appFolder`, is a valid app. */
 const checkApp = ({ files, appFolder }: { readonly files: AppFiles; readonly appFolder: string }): Effect.Effect<void, InvalidBuiltApp> =>
-	readApp(files).pipe(
-		Effect.asVoid,
-		Effect.mapError((failure) => new InvalidBuiltApp({ appFolder, failure })),
-	);
+	validateApp(files).pipe(Effect.mapError((failure) => new InvalidBuiltApp({ appFolder, failure })));
 
 /** Writes `files` to `outDirectory`, which it empties first. */
 const writeApp = ({ files, outDirectory }: { readonly files: AppFiles; readonly outDirectory: string }): Effect.Effect<void> =>

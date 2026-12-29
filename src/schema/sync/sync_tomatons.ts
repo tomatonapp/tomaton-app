@@ -1,0 +1,41 @@
+/**
+ * What a sync app needs of its two tomatons: `main.json`, which is run for each
+ * action, and `init.json`, which prepares a session and is held to `main.json`.
+ *
+ * Each check is made only when those before it found nothing wrong, and tells
+ * every mistake it finds.
+ */
+import type { TomatonDefinition } from '@tomatonapp/tomaton';
+import { Effect } from 'effect';
+import type { InvalidApp } from '../../app/failure.ts';
+import { readDefinition } from './definition/definition.ts';
+import { checkExtractors, MAIN_EXTRACTORS } from './checks/extractors.ts';
+import { INIT_FILE, MAIN_FILE } from './files/file_paths.ts';
+import { FORM_WITH_EXTRACTORS, FORM_WITHOUT_EXTRACTORS } from './definition/form.ts';
+import { checkInput, INIT_INPUT, MAIN_INPUT } from './checks/inputs.ts';
+import { checkScopes } from './checks/scopes.ts';
+import { checkSharedContext } from './checks/shared_types.ts';
+
+/** Refuses a definition of `main.json` that has not the input and the extractors of one, or lists in a scope what it may not. */
+export const checkMain = Effect.fn(function* (main: TomatonDefinition): Effect.fn.Return<void, InvalidApp> {
+	const file = MAIN_FILE;
+	yield* checkInput({ file, requiredFields: MAIN_INPUT, definition: main });
+	yield* checkExtractors({ file, requiredFields: MAIN_EXTRACTORS, definition: main });
+	yield* checkScopes({ file, definition: main });
+});
+
+/** Gives the definition that the JSON of a `main.json` holds, and refuses one that is wrong. */
+export const readMain = Effect.fn(function* (given: unknown): Effect.fn.Return<TomatonDefinition, InvalidApp> {
+	const main = yield* readDefinition({ file: MAIN_FILE, form: FORM_WITH_EXTRACTORS, given });
+	yield* checkMain(main);
+	return main;
+});
+
+/** Refuses the JSON of an `init.json` that is wrong, or differs from `main` in what they share. */
+export const checkInit = Effect.fn(function* ({ given, main }: { readonly given: unknown; readonly main: TomatonDefinition }): Effect.fn.Return<void, InvalidApp> {
+	const file = INIT_FILE;
+	const definition = yield* readDefinition({ file, form: FORM_WITHOUT_EXTRACTORS, given });
+	yield* checkInput({ file, requiredFields: INIT_INPUT, definition });
+	yield* checkSharedContext({ init: definition, main });
+	yield* checkScopes({ file, definition });
+});

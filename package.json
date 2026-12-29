@@ -1,7 +1,7 @@
 {
   "name": "@tomatonapp/tomaton-app",
   "version": "0.0.0",
-  "description": "What a tomaton app holds, its checks, and what builds one.",
+  "description": "What an app on version 2 of the tomaton holds, its checks, and what builds one.",
   "license": "MIT",
   "repository": "github:tomatonapp/tomaton-app",
   "private": true,
@@ -58,15 +58,15 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "prepare": "npm run build",
+    "lint": "biome lint",
+    "spec": "node src/cli/write_spec.ts",
     "test": "vitest",
     "typecheck": "tsc --noEmit",
-    "lint": "biome lint",
-    "validate": "node src/cli/validate.ts",
-    "spec": "node src/cli/write_spec.ts",
-    "types": "node src/cli/write_frontend_types.ts"
+    "types": "node src/cli/write_frontend_types.ts",
+    "validate": "node src/cli/validate.ts"
   },
   "dependencies": {
-    "@tomatonapp/tomaton-v1": "github:tomatonapp/tomaton-v1",
+    "@tomatonapp/tomaton": "github:tomatonapp/tomaton",
     "effect": "^4.1.4",
     "esbuild": "^0.28.2",
     "typescript": "^5.9.3"

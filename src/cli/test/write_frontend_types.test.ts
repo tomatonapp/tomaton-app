@@ -31,7 +31,7 @@ const run = (words: ReadonlyArray<string>) => {
 };
 
 writeDirectory({ name: 'valid', files: validApp() });
-writeDirectory({ name: 'no-tomaton', files: changedApp({ 'schema/tomaton.json': undefined }) });
+writeDirectory({ name: 'no-main', files: changedApp({ 'schema/main.json': undefined }) });
 
 describe('tomaton-app-types', () => {
 	it("writes the frontend types of the app in a folder to the file given, both from where the command was typed, says so, and ends with 0", () => {
@@ -40,9 +40,9 @@ describe('tomaton-app-types', () => {
 	});
 
 	it('says why a folder that is not a valid app has no types, and ends with 1', () => {
-		const ran = run(['no-tomaton', 'other.ts']);
+		const ran = run(['no-main', 'other.ts']);
 		expect(ran.status).toBe(1);
-		expect(ran.stderr).toMatch(/^no-tomaton: invalid\n/u);
+		expect(ran.stderr).toMatch(/^no-main: invalid\n/u);
 	});
 
 	it.each([[[]], [['valid']], [['valid', 'messages.ts', 'more.ts']]])('refuses %j with the usage, and ends with 2', (words) => {

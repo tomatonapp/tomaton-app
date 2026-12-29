@@ -16,7 +16,8 @@
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Console, Effect } from 'effect';
-import { messageOfInvalidApp, readFrontendTypes } from '../index.ts';
+import { messageOfInvalidApp } from '../app/failure.ts';
+import { readFrontendTypes } from '../frame/frontend_types.ts';
 import { readTypeSourcesOfDirectory } from './app_directory.ts';
 
 // `npm run` moves to the folder of the package.json; paths are meant from where the command was typed.

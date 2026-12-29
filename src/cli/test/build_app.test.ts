@@ -4,9 +4,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, sep } from 'node:path';
 import { Effect } from 'effect';
 import { afterAll, describe, expect, it } from 'vitest';
-import { InvalidApp } from '../../common/failure.ts';
-import { readApp } from '../../index.ts';
+import { InvalidApp } from '../../app/failure.ts';
 import { validApp } from '../../test/test_app.ts';
+import { validateApp } from '../../validate_app.ts';
 import { readAppDirectory, UnreadableDirectory } from '../app_directory.ts';
 import { buildApp, builtAppInWords, InvalidBuiltApp, messageOfBuildFailure, NoManifest, OutDirectoryRefused } from '../build_app.ts';
 import { NoViewer, ViewerDoesNotBuild } from '../viewer_bundle.ts';
@@ -74,11 +74,11 @@ describe('buildApp', () => {
 		expect(readFileSync(join(outDirectory, 'frontend', 'styles.css'), 'utf8')).toContain('margin:0');
 	});
 
-	it('writes an app readApp takes as valid from the directory', async () => {
+	it('writes an app that is valid when it is read from the directory', async () => {
 		const appFolder = writeAppFolder({ name: 'valid' });
 		const outDirectory = join(folder, 'valid-out');
 		await build({ appFolder, outDirectory });
-		expect(Effect.runSync(readAppDirectory(outDirectory).pipe(Effect.flatMap(readApp))).agents).toHaveLength(2);
+		expect(Effect.runSync(readAppDirectory(outDirectory).pipe(Effect.flatMap(validateApp)))).toBeUndefined();
 	});
 
 	it("leaves out the rest of the app's folder and what is hidden", async () => {
@@ -116,7 +116,7 @@ describe('buildApp', () => {
 		for (const outDirectory of [appFolder, join(appFolder, 'schema'), join(appFolder, 'out'), folder]) {
 			expect(await failureOf({ appFolder, outDirectory })).toEqual(new OutDirectoryRefused({ outDirectory, appFolder, reason: 'overlaps the app' }));
 		}
-		expect(existsSync(join(appFolder, 'schema', 'tomaton.json'))).toBe(true);
+		expect(existsSync(join(appFolder, 'schema', 'main.json'))).toBe(true);
 	});
 
 	it('refuses a file, and a directory that holds something that is not an app, and writes nothing there', async () => {
@@ -139,11 +139,11 @@ describe('buildApp', () => {
 	});
 
 	it('refuses an app that is not valid, and writes nothing', async () => {
-		const appFolder = writeAppFolder({ name: 'one-agent-short', files: new Map([...sourcesOfApp()].filter(([path]) => path !== 'schema/agents/1.json')) });
+		const appFolder = writeAppFolder({ name: 'one-agent-short', files: new Map([...sourcesOfApp()].filter(([path]) => path !== 'schema/agents/1/agent.json')) });
 		const outDirectory = join(folder, 'one-agent-short-out');
 		const failure = await failureOf({ appFolder, outDirectory });
 		expect(failure).toBeInstanceOf(InvalidBuiltApp);
-		expect(failure).toMatchObject({ appFolder, failure: { file: 'schema/agents/1.json' } });
+		expect(failure).toMatchObject({ appFolder, failure: { file: 'schema/agents/1/agent.json' } });
 		expect(existsSync(outDirectory)).toBe(false);
 	});
 
@@ -158,12 +158,12 @@ describe('buildApp', () => {
 describe('builtAppInWords', () => {
 	it('names the app and where it was written, then each file in order with its size, and how many there are', () => {
 		const files = new Map([
-			['schema/agents/10.json', new Uint8Array(2048)],
+			['schema/agents/10/agent.json', new Uint8Array(2048)],
 			['manifest.json', new Uint8Array(12)],
-			['schema/agents/2.json', new Uint8Array(3 * 1024 * 1024)],
+			['schema/agents/2/agent.json', new Uint8Array(3 * 1024 * 1024)],
 		]);
 		expect(builtAppInWords({ appName: 'pick-up', files, outDirectory: join(folder, 'dist') })).toBe(
-			[`pick-up built in ${join(folder, 'dist')}:`, '  manifest.json          12 B', '  schema/agents/2.json   3.00 MB', '  schema/agents/10.json  2.0 KB', '3 files, 3.00 MB'].join('\n'),
+			[`pick-up built in ${join(folder, 'dist')}:`, '  manifest.json                12 B', '  schema/agents/2/agent.json   3.00 MB', '  schema/agents/10/agent.json  2.0 KB', '3 files, 3.00 MB'].join('\n'),
 		);
 	});
 });
@@ -201,7 +201,7 @@ describe('messageOfBuildFailure', () => {
 	});
 
 	it('says that the app is not valid, with the file found wrong and why', () => {
-		const failure = new InvalidApp({ file: 'schema/agents/1.json', reasons: [{ path: '', message: 'is missing' }] });
-		expect(messageOfBuildFailure(new InvalidBuiltApp({ appFolder, failure }))).toBe(`${appFolder}: is not a valid app\nschema/agents/1.json: is missing`);
+		const failure = new InvalidApp({ file: 'schema/agents/1/agent.json', mistakes: [{ path: '', message: 'is missing' }] });
+		expect(messageOfBuildFailure(new InvalidBuiltApp({ appFolder, failure }))).toBe(`${appFolder}: is not a valid app\nschema/agents/1/agent.json: is missing`);
 	});
 });

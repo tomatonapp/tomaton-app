@@ -24,7 +24,7 @@ const TSCONFIG = JSON.stringify({ compilerOptions: { strict: true, noEmit: true,
 const writeAppFolder = ({ path, source, hasTsconfig = true }: { readonly path: string; readonly source: string; readonly hasTsconfig?: boolean }): string => {
 	const appFolder = join(root, path);
 	mkdirSync(join(appFolder, 'schema'), { recursive: true });
-	writeFileSync(join(appFolder, 'schema', 'tomaton.json'), '{}');
+	writeFileSync(join(appFolder, 'schema', 'main.json'), '{}');
 	writeFileSync(join(appFolder, 'source.ts'), source);
 	if (hasTsconfig) {
 		writeFileSync(join(appFolder, 'tsconfig.json'), TSCONFIG);

@@ -1,23 +1,26 @@
 #!/usr/bin/env node
-/**
- * Writes the generated files in the package's `spec/`, as `spec/generate.ts`
- * generates them from the definitions.
- *
- *   tomaton-app-spec
- *   npm run spec          (in a clone of the package)
- *
- * Run it after changing the form of the manifest or of the display strings,
- * or a description, and commit what it changed.
- */
-import { writeFileSync } from 'node:fs';
+/** Writes the specs of the files of an app into `spec/`: `npm run spec`. */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { Console, Effect } from 'effect';
-import { specFiles } from '../spec/generate.ts';
+import { makeDisplayStringsSpec, makeManifestSpec } from '../spec/app_spec.ts';
+import { makeSyncAgentSpec, makeSyncInitSpec, makeSyncMainSpec } from '../spec/sync_spec.ts';
 
-const folder = new URL('../../spec/', import.meta.url);
+const FOLDER = new URL('../../spec/', import.meta.url);
 
-const writeSpecFile = ({ name, text }: { readonly name: string; readonly text: string }) =>
-	Effect.sync(() => writeFileSync(new URL(name, folder), text)).pipe(Effect.andThen(Console.log(`wrote tomaton-app/spec/${name}`)));
+const writeSpec = Effect.fn(function* ({ name, spec }: { readonly name: string; readonly spec: Readonly<Record<string, unknown>> }) {
+	const file = fileURLToPath(new URL(name, FOLDER));
+	yield* Effect.sync(() => writeFileSync(file, `${JSON.stringify(spec, null, '\t')}\n`));
+	yield* Console.log(`wrote ${file}`);
+});
 
-const main = specFiles.pipe(Effect.flatMap((files) => Effect.forEach(Object.entries(files), ([name, text]) => writeSpecFile({ name, text }), { discard: true })));
+const main = Effect.gen(function* () {
+	yield* Effect.sync(() => mkdirSync(FOLDER, { recursive: true }));
+	yield* writeSpec({ name: 'manifest.schema.json', spec: makeManifestSpec() });
+	yield* writeSpec({ name: 'display-strings.schema.json', spec: makeDisplayStringsSpec() });
+	yield* writeSpec({ name: 'sync-init.schema.json', spec: makeSyncInitSpec() });
+	yield* writeSpec({ name: 'sync-main.schema.json', spec: makeSyncMainSpec() });
+	yield* writeSpec({ name: 'sync-agent.schema.json', spec: makeSyncAgentSpec() });
+});
 
 Effect.runSync(main);

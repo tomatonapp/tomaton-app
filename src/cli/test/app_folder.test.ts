@@ -14,12 +14,12 @@ afterAll(() => {
 /** The two folders apps are found in by name: one's own, and the examples'. */
 const appsFolders = [join(folder, 'apps'), join(folder, 'examples')];
 
-/** Makes a folder at `path` under `folder`, an app's when `isApp` (it has a `schema/tomaton.json`), and gives its path. */
+/** Makes a folder at `path` under `folder`, an app's when `isApp` (it has a `schema/main.json`), and gives its path. */
 const makeFolder = ({ path, isApp }: { readonly path: string; readonly isApp: boolean }): string => {
 	const made = join(folder, path);
 	mkdirSync(join(made, 'schema'), { recursive: true });
 	if (isApp) {
-		writeFileSync(join(made, 'schema', 'tomaton.json'), '{}');
+		writeFileSync(join(made, 'schema', 'main.json'), '{}');
 	}
 	return made;
 };
@@ -59,10 +59,10 @@ describe('requireAppFolder', () => {
 
 	it('fails for a path with no folder there, a file among them', () => {
 		expect(failureOf('nowhere/alpha')).toEqual(new NoSuchFolder({ folder: join(here, 'nowhere', 'alpha') }));
-		expect(failureOf(join(alpha, 'schema', 'tomaton.json'))).toEqual(new NoSuchFolder({ folder: join(alpha, 'schema', 'tomaton.json') }));
+		expect(failureOf(join(alpha, 'schema', 'main.json'))).toEqual(new NoSuchFolder({ folder: join(alpha, 'schema', 'main.json') }));
 	});
 
-	it('fails for a name no app has: a folder with no schema/tomaton.json, and one under a hidden folder, are no apps', () => {
+	it('fails for a name no app has: a folder with no schema/main.json, and one under a hidden folder, are no apps', () => {
 		expect(failureOf('delta')).toEqual(new NoAppCalled({ appName: 'delta' }));
 		expect(failureOf('gamma')).toEqual(new NoAppCalled({ appName: 'gamma' }));
 	});
