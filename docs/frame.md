@@ -13,7 +13,7 @@ An app's frontend is code nobody reviewed line by line, whoever wrote it, a pers
 - It is served under a policy that allows that one script and nothing else: no network, no cookies, no storage, and only the site's page may hold it. The script is allowed by its SHA-256, never as any inline script, so no code runs before the page's own, in the frame or in a frame made in it: a script made at run time (a `<script>` element, a frame made from text with `srcdoc`), a `javascript:` address and a handler written in an attribute (`onclick="…"`) are refused. The policy says `webrtc 'block'` too, for a browser that honours it. Chrome does not know the directive, and logs "Unrecognized Content-Security-Policy directive 'webrtc'." as an error in the console of every frame: the line is expected, and nothing of the app is wrong.
 - A page draws it once, with `SessionFrame` of the session controller (`sandbox="allow-scripts" allow="autoplay"`), so what the frame may do is said in one place.
 - The frame keeps nothing. What a person's browser keeps between visits is kept in the site's page's local storage.
-- The frame is never handed anything but what one actor, or the audience, may see.
+- The frame is never handed anything but what one actor, or the audience, may see. For a session that is over it may be handed the revealed views, which anyone may see by then; it is told -1 for them, as for the audience.
 - There is no background music.
 
 ## The five messages

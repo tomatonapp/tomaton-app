@@ -67,12 +67,12 @@ describe('the example, when it is run', () => {
 	const functions = implementationsOf(makeSyncFunctions({ state: seedRandom([1, 2, 3, 4]) }));
 	const tomaton = makeTomaton({ definition: main, functions });
 	const actors = [0, 1];
-	const extractors = ['activeActors', 'info', 'views', 'audienceViews', 'isOver', 'result'] as const;
+	const extractors = ['activeActors', 'info', 'views', 'audienceViews', 'revealedViews', 'isOver', 'result'] as const;
 	const read = (context: CelObject) => extract({ tomaton, context, input: { actors, actorIndex: -1, action: { count: 0 } }, extractors });
 	const take = ({ context, actorIndex, count }: { readonly context: CelObject; readonly actorIndex: number; readonly count: number }) =>
 		proceed({ tomaton, context, input: { actors, actorIndex, action: { count } } });
-	/** What the two extractors give when everyone sees `view` alone. */
-	const shownToEveryone = (view: CelObject) => ({ views: actors.map(() => [view]), audienceViews: [view] });
+	/** What the three extractors give when everyone sees `view` alone, and nothing is left to reveal. */
+	const shownToEveryone = (view: CelObject) => ({ views: actors.map(() => [view]), audienceViews: [view], revealedViews: [] });
 	const prepared = proceed({ tomaton: makeTomaton({ definition: init, functions }), context: exampleFiles().initialContext, input: { actors } });
 
 	it('goes from its start to its end', () => {

@@ -15,7 +15,7 @@ type Value = any;
 const source = { state: seedRandom([1, 2, 3, 4]) };
 const tomatonOf = (given: object): Tomaton => Effect.runSync(makeSyncTomaton({ given, source }));
 
-/** Runs a session of `app` among `actorCount` actors to its end, all of whom send what `actionOf` gives from their info. Gives the views of each call, `views` and then `audienceViews`, and the result. */
+/** Runs a session of `app` among `actorCount` actors to its end, all of whom send what `actionOf` gives from their info. Gives the views of each call, `views`, `audienceViews` and `revealedViews`, and the result. */
 const runSession = ({ app, actorCount, actionOf }: { readonly app: TestApp; readonly actorCount: number; readonly actionOf: (given: { readonly actorIndex: number; readonly info: Value }) => CelObject }) => {
 	const tomaton = tomatonOf(app.main);
 	const actors = Array.from({ length: actorCount }, (_, actorIndex) => actorIndex);
@@ -23,7 +23,7 @@ const runSession = ({ app, actorCount, actionOf }: { readonly app: TestApp; read
 		Effect.runSync(extractEffect({ tomaton, context, input: { actors, actorIndex, action: actionOf({ actorIndex: 0, info: {} }) }, extractors }));
 
 	let context = Effect.runSync(proceedEffect({ tomaton: tomatonOf(app.init), context: app.initialContext, input: { actors } }));
-	const shown = [read({ context, extractors: ['views', 'audienceViews'] })];
+	const shown = [read({ context, extractors: ['views', 'audienceViews', 'revealedViews'] })];
 	for (let scenes = 0; !read({ context, extractors: ['isOver'] }).isOver; scenes++) {
 		expect(scenes).toBeLessThan(100);
 		const { activeActors } = read({ context, extractors: ['activeActors'] });
@@ -31,7 +31,7 @@ const runSession = ({ app, actorCount, actionOf }: { readonly app: TestApp; read
 		const actions = activeActors.map((actorIndex: number) => ({ actorIndex, action: actionOf({ actorIndex, info: read({ context, actorIndex, extractors: ['info'] }).info }) }));
 		for (const { actorIndex, action } of actions) {
 			context = Effect.runSync(proceedEffect({ tomaton, context, input: { actors, actorIndex, action } }));
-			shown.push(read({ context, extractors: ['views', 'audienceViews'] }));
+			shown.push(read({ context, extractors: ['views', 'audienceViews', 'revealedViews'] }));
 		}
 	}
 	const { activeActors, result } = read({ context, extractors: ['activeActors', 'result'] });
@@ -101,13 +101,23 @@ describe('a session', () => {
 		expect(result).toEqual([3, 6, 9]);
 	});
 
-	it('of Own Number shows each actor their own number and the audience none', () => {
+	it('of Pick Up and of All at Once, which hide nothing, has no revealed views', () => {
+		for (const { shown } of [runSession({ app: pickUp(), actorCount: 2, actionOf: () => take(2) }), runSession({ app: allAtOnce(), actorCount: 2, actionOf: () => nameNumber(1) })]) {
+			expect(shown.flatMap(({ revealedViews }) => revealedViews)).toEqual([]);
+		}
+	});
+
+	it('of Own Number shows each actor their own number, the audience none and the revealed views every one', () => {
 		const { shown } = runSession({ app: ownNumber(), actorCount: 4, actionOf: () => guess(1) });
 		const [{ views }] = shown;
 		const dealt = views.map(([view]: Value) => view.myNumber);
 		expect([...dealt].sort()).toEqual([1, 2, 3, 4]);
 		for (const [guessCount, call] of shown.entries()) {
-			expect(call).toEqual({ views: dealt.map((myNumber: number) => [{ guessCount, myNumber }]), audienceViews: [{ guessCount, myNumber: 0 }] });
+			expect(call).toEqual({
+				views: dealt.map((myNumber: number) => [{ guessCount, myNumber, numbers: [] }]),
+				audienceViews: [{ guessCount, myNumber: 0, numbers: [] }],
+				revealedViews: [{ guessCount, myNumber: 0, numbers: dealt }],
+			});
 		}
 	});
 });

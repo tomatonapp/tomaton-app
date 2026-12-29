@@ -40,6 +40,7 @@ const mainFile = () => mainOf({
 		info: as(`Info(${SCENES_PERFORMED}, ctx.scores[actorIndex])`, 'ctx', 'actors', 'actorIndex', 'Info'),
 		views: as('actors.map(a, ctx.views)', 'actors', 'ctx'),
 		audienceViews: as('ctx.views', 'ctx'),
+		revealedViews: as('[]'),
 		isOver: as(IS_OVER, 'ctx', 'actors'),
 		result: as('ctx.scores', 'ctx'),
 	},

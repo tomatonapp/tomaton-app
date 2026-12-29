@@ -72,7 +72,7 @@ A description shows a picture on a line of its own, with words for someone who c
 | `schema/agents/<n>/agent.json` | an agent, numbered from 0 | `actors`, `actorIndex`, `info` | `action`, by its one extractor |
 | `schema/agents/<n>/initial-context.json` | the context that agent starts from, plain JSON | | |
 
-A tomaton is written as its definition, without `functions`: those are the same for every app, and are put in here. `main.json` has six extractors, and `init.json` has no `extractors`, since nobody reads anything between the two.
+A tomaton is written as its definition, without `functions`: those are the same for every app, and are put in here. `main.json` has seven extractors, and `init.json` has no `extractors`, since nobody reads anything between the two.
 
 **`main.json` is the source of truth.** `init.json` and each agent are whole tomatons, so each declares the types it uses, and a type it shares with `main.json` is as `main.json` has it. One that differs is a mistake of the other file.
 
@@ -84,7 +84,7 @@ Three objects of `$defs` have the same name in every app, so that an app and its
 |---|---|
 | `Action` | the input `action` of `main.json`; what an agent's extractor `action` returns |
 | `Info` | what the extractor `info` of `main.json` returns; the input `info` of an agent |
-| `View` | what the extractors `views` and `audienceViews` of `main.json` return lists of |
+| `View` | what the extractors `views`, `audienceViews` and `revealedViews` of `main.json` return lists of |
 
 When the info and the view have the same fields, both are declared.
 
@@ -172,6 +172,7 @@ Actors take 1 to 3 stones, and whoever takes the last has the best score. An act
       "returns": { "type": "array", "items": { "type": "array", "items": { "$ref": "#/$defs/View" } } }
     },
     "audienceViews": { "expression": "ctx.views", "scope": ["ctx"], "returns": { "type": "array", "items": { "$ref": "#/$defs/View" } } },
+    "revealedViews": { "expression": "[]", "scope": [], "returns": { "type": "array", "items": { "$ref": "#/$defs/View" } } },
     "isOver": { "expression": "ctx.isOver", "scope": ["ctx"], "returns": { "type": "boolean" } },
     "result": { "expression": "ctx.scores", "scope": ["ctx"], "returns": { "type": "array", "items": { "type": "integer" } } }
   }
@@ -413,6 +414,7 @@ The generator is not cryptographic: a state stays with whoever runs the session,
 | `info` | an `Info`: what the actor `actorIndex` chooses from |
 | `views` | a list of lists of `View`: for each actor, in actor order, the views the last call showed them |
 | `audienceViews` | a list of `View`: the views the last call showed the audience |
+| `revealedViews` | a list of `View`: the views of the last call with everything in them, which nobody is given until the session is over; `[]` in an app that does not want them |
 | `isOver` | a bool: whether the session is over. An empty `activeActors` does not say so, since a mistake in the rules can leave nobody active |
 | `result` | a list of int: a score for each actor, read once `isOver` |
 
@@ -420,7 +422,7 @@ An extractor is given the whole input, as the rules are, and may read any of it:
 
 | Extractor | `actors` | `actorIndex` | `action` |
 |---|---|---|---|
-| `views`, `audienceViews` | every actor's index | who has just acted; -1 at the start | what they sent; an empty one at the start |
+| `views`, `audienceViews`, `revealedViews` | every actor's index | who has just acted; -1 at the start | what they sent; an empty one at the start |
 | `info` | every actor's index | whose info it is | an empty one |
 | `activeActors`, `isOver`, `result` | every actor's index | -1 | an empty one |
 
@@ -438,7 +440,7 @@ An extractor is given the whole input, as the rules are, and may read any of it:
 
 ## The views
 
-The rules push what happened onto a list in the context, and two extractors give it once the call is over: `views` for each actor, and `audienceViews` for the audience. Nothing is extracted in the middle of a call.
+The rules push what happened onto a list in the context, and three extractors give it once the call is over: `views` for each actor, `audienceViews` for the audience, and `revealedViews` for anyone, but only once the session is over. Nothing is extracted in the middle of a call.
 
 - The first assign of `start` in `main.json` empties the list.
 - A state pushes onto it as its last assign. One call may push several, and they are shown in order. An action that only waits for the others need push nothing.
@@ -450,17 +452,26 @@ The rules push what happened onto a list in the context, and two extractors give
 ```
 views:          actors.map(a, ctx.views)
 audienceViews:  ctx.views
+revealedViews:  []
 ```
 
-**When something is hidden**, the rules push a step once, whole, with everything in it. It is an object of `$defs` that you name, such as `Step`. The two extractors alone make of it what each viewer sees:
+**When something is hidden**, the rules push a step once, whole, with everything in it. It is an object of `$defs` that you name, such as `Step`. The three extractors alone make of it what each viewer sees:
 
 ```
 the rules push:  ctx.steps + [Step(ctx.pile, ctx.hands)]
-views:           actors.map(a, ctx.steps.map(step, View(step.pile, step.hands[a])))
-audienceViews:   ctx.steps.map(step, View(step.pile, []))
+views:           actors.map(a, ctx.steps.map(step, View(step.pile, actors.map(b, b == a ? step.hands[b] : []))))
+audienceViews:   ctx.steps.map(step, View(step.pile, actors.map(b, [])))
+revealedViews:   ctx.steps.map(step, View(step.pile, step.hands))
 ```
 
-The context is sent to no one, so a step may hold a secret. A view is sent to whoever it is for, so it holds nothing that they may not see.
+The context is sent to no one, so a step may hold a secret. A view of `views` or `audienceViews` is sent to whoever it is for while the session goes on, so it holds nothing that they may not see.
+
+**The revealed views** show the session with everything in it, such as every hand at once. Once the session is over, anyone it is shown to may choose them; before that they are given to nobody.
+
+- The extractor is required, and `[]` each time says that the app has none: nothing is offered then. An app that hides nothing gives `[]` too, since its audience is shown everything already.
+- **The start says whether a session has them.** One whose start gives none has none, whatever its actions give. An action may give none.
+- `View` is one type for every viewer, so it has room for every actor's secret: here a list of hands, with one that may not be seen left empty.
+- The frontend is told that nobody who takes part is shown them, as with the audience's, and draws what the view holds.
 
 ## An agent
 

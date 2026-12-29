@@ -5,7 +5,7 @@ For whoever writes an app: what an app adds to a tomaton, how its files are laid
 **Read these two first**, since nothing they say is said again here:
 
 1. [The tomaton's README](https://github.com/tomatonapp/tomaton/blob/main/README.md): what a tomaton is, its definition, its types and their limits, its states, its extractors, its expressions and what they list in their `scope`.
-2. [This package's README](../README.md): each file of an app and what it must hold, a whole small app as an example, the functions `random`, `shuffle` and `sum`, the six extractors with what each is given, and every limit of a file.
+2. [This package's README](../README.md): each file of an app and what it must hold, a whole small app as an example, the functions `random`, `shuffle` and `sum`, the seven extractors with what each is given, and every limit of a file.
 
 ## What an app adds to a tomaton
 
@@ -20,6 +20,7 @@ A tomaton alone is a context that its rules change. In an app, several people an
 | Who may act now? | `activeActors` |
 | What does this actor choose from? | `info` |
 | What was everyone just shown? | `views`, and `audienceViews` for whoever only watches |
+| What was it with nothing hidden, for once the session is over? | `revealedViews`, or `[]` for an app that has none |
 | Is it over? | `isOver` |
 | What is each actor's score? A whole number, and a higher one is better | `result` |
 
@@ -80,6 +81,8 @@ Building it writes the app as it is uploaded: `manifest.json`, `schema/` and `me
 - Keep a view small. A scene's record holds each view of each viewer for each action, and may take 1.9 MB in all, so where many actors act in one scene, push views only when the scene is complete. An app of ten actors then takes about 13 KB a scene.
 
 **What is secret** stays in the context. Push one step with everything in it, and let `views` and `audienceViews` leave out what a viewer may not see ([the README](../README.md), "The views"). Nothing hides a field for you: to keep one from an actor, give a value that says nothing, such as -1 or an empty list.
+
+**If your app hides something, reveal it afterwards.** Let `revealedViews` give each step with every secret in it: once the session is over, anyone may play it back with nothing hidden, and nobody is given it before. Your `View` needs room for every actor's secret at once, and your frontend draws whichever are there, so try it with `?actor=-2` or the devkit's menu, "Everything revealed", once a session is over. If nothing is hidden, or you would rather keep it, give `[]`.
 
 **The expressions** are CEL. What an app uses most: `? :`, `size(list)`, `list.map(x, …)`, `list.filter(x, …)`, `list.all(x, …)`, `list.exists(x, …)`, and `cel.bind(name, value, expression)`, which names a value that is read several times. `/` between two whole numbers rounds towards zero.
 

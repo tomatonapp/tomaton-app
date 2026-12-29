@@ -42,7 +42,8 @@ const MAIN_IN_WORDS = [
 	FUNCTIONS_IN_WORDS,
 	CONTEXT_IN_WORDS,
 	'`views` gives a list for each actor, in actor order, of the views the last call showed them, and `audienceViews` those it showed the audience. No list has more than 20.',
-	'Every extractor is given the whole input. `views` and `audienceViews` are given that of the last call, and at the start -1 and an empty action. `info` is given the `actorIndex` whose info it is and an empty action, and the others -1 and an empty action. -1 is nobody, and an empty action has the first value of each type: 0, `false`, `""`, an empty list.',
+	'`revealedViews` gives the views of the last call with everything in them, which nobody is given until the session is over, at most 20 too. An app that does not want them gives `[]` each time, at the start too, which is what says that it has none.',
+	'Every extractor is given the whole input. `views`, `audienceViews` and `revealedViews` are given that of the last call, and at the start -1 and an empty action. `info` is given the `actorIndex` whose info it is and an empty action, and the others -1 and an empty action. -1 is nobody, and an empty action has the first value of each type: 0, `false`, `""`, an empty list.',
 ];
 
 const AGENT_IN_WORDS = [

@@ -66,6 +66,7 @@ const mainFile = () => mainOf({
 		info: as('Info(ctx.currentActorIndex == actorIndex, size(ctx.deck), ctx.scores[actorIndex])', 'ctx', 'actorIndex', 'Info'),
 		views: as('actors.map(a, ctx.views)', 'actors', 'ctx'),
 		audienceViews: as('ctx.views', 'ctx'),
+		revealedViews: as('[]'),
 		isOver: as(IS_OVER, 'ctx'),
 		result: as('ctx.scores', 'ctx'),
 	},

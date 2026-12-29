@@ -18,8 +18,12 @@
     },
     "View": {
       "type": "object",
-      "properties": { "pile": { "type": "array", "items": { "type": "integer" } }, "hand": { "type": "array", "items": { "type": "integer" } } },
-      "required": ["pile", "hand"],
+      "properties": {
+        "pile": { "type": "array", "items": { "type": "integer" } },
+        "hand": { "type": "array", "items": { "type": "integer" } },
+        "hands": { "type": "array", "items": { "type": "array", "items": { "type": "integer" } } }
+      },
+      "required": ["pile", "hand", "hands"],
       "additionalProperties": false
     }
   },
@@ -73,12 +77,17 @@
     },
     "info": { "expression": "Info(ctx.pile, ctx.hands[actorIndex])", "scope": ["ctx", "Info", "actorIndex"], "returns": { "$ref": "#/$defs/Info" } },
     "views": {
-      "expression": "actors.map(a, ctx.steps.map(step, View(step.pile, step.hands[a])))",
+      "expression": "actors.map(a, ctx.steps.map(step, View(step.pile, step.hands[a], [])))",
       "scope": ["actors", "ctx", "View"],
       "returns": { "type": "array", "items": { "type": "array", "items": { "$ref": "#/$defs/View" } } }
     },
     "audienceViews": {
-      "expression": "ctx.steps.map(step, View(step.pile, []))",
+      "expression": "ctx.steps.map(step, View(step.pile, [], []))",
+      "scope": ["ctx", "View"],
+      "returns": { "type": "array", "items": { "$ref": "#/$defs/View" } }
+    },
+    "revealedViews": {
+      "expression": "ctx.steps.map(step, View(step.pile, [], step.hands))",
       "scope": ["ctx", "View"],
       "returns": { "type": "array", "items": { "$ref": "#/$defs/View" } }
     },

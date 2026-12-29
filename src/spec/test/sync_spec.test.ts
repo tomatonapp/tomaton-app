@@ -84,6 +84,9 @@ describe('the spec of main.json', () => {
 		['no views of the audience', (main) => {
 			delete main.extractors.audienceViews;
 		}],
+		['no revealed views', (main) => {
+			delete main.extractors.revealedViews;
+		}],
 		['a score alone as the result', (main) => {
 			main.extractors.result = { ...as('1'), returns: integer };
 		}],

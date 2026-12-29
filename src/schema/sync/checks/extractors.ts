@@ -13,6 +13,8 @@ export const MAIN_EXTRACTORS: RequiredFields = {
 	views: LIST_OF_LIST_OF_VIEW,
 	/** The views the last call showed the audience. */
 	audienceViews: LIST_OF_VIEW,
+	/** The views of the last call with everything in them, which nobody is given until the session is over; an app that has none gives an empty list each time. */
+	revealedViews: LIST_OF_VIEW,
 	isOver: BOOL,
 	/** A score for each actor, read once `isOver`. */
 	result: LIST_OF_INT,

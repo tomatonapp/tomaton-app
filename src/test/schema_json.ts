@@ -33,6 +33,7 @@ const TYPES_OF_EXTRACTORS = {
 	info: refTo('Info'),
 	views: listOf(listOf(refTo('View'))),
 	audienceViews: listOf(refTo('View')),
+	revealedViews: listOf(refTo('View')),
 	isOver: BOOL,
 	result: listOf(INT),
 };

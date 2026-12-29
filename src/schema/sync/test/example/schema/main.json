@@ -62,6 +62,7 @@
       "returns": { "type": "array", "items": { "type": "array", "items": { "$ref": "#/$defs/View" } } }
     },
     "audienceViews": { "expression": "ctx.views", "scope": ["ctx"], "returns": { "type": "array", "items": { "$ref": "#/$defs/View" } } },
+    "revealedViews": { "expression": "[]", "scope": [], "returns": { "type": "array", "items": { "$ref": "#/$defs/View" } } },
     "isOver": { "expression": "ctx.isOver", "scope": ["ctx"], "returns": { "type": "boolean" } },
     "result": { "expression": "ctx.scores", "scope": ["ctx"], "returns": { "type": "array", "items": { "type": "integer" } } }
   }

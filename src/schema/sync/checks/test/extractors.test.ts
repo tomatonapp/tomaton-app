@@ -7,7 +7,7 @@ const mainFile = 'schema/main.json';
 const checkMain = (change?: (files: Files) => void) => checkExtractors({ file: mainFile, requiredFields: MAIN_EXTRACTORS, definition: exampleDefinitions(change).main });
 const checkAgent = (change?: (files: Files) => void) => checkExtractors({ file: AGENT_FILE, requiredFields: AGENT_EXTRACTORS, definition: exampleDefinitions(change).agent });
 
-it('takes the six of main.json, and the one of an agent', () => {
+it('takes the seven of main.json, and the one of an agent', () => {
 	expect(Effect.runSync(checkMain())).toBeUndefined();
 	expect(Effect.runSync(checkAgent())).toBeUndefined();
 });
@@ -33,6 +33,7 @@ it.each([
 	['info', '{ "$ref": "#/$defs/Info" }'],
 	['views', '{ "type": "array", "items": { "type": "array", "items": { "$ref": "#/$defs/View" } } }'],
 	['audienceViews', '{ "type": "array", "items": { "$ref": "#/$defs/View" } }'],
+	['revealedViews', '{ "type": "array", "items": { "$ref": "#/$defs/View" } }'],
 	['isOver', '{ "type": "boolean" }'],
 	['result', '{ "type": "array", "items": { "type": "integer" } }'],
 ])('refuses %s with another type', (name, inWords) => {
@@ -52,6 +53,12 @@ it('refuses the views of one viewer in place of those of everyone', () => {
 			{ path: 'extractors.audienceViews', message: 'is missing' },
 		],
 	});
+});
+
+it('refuses an app without the revealed views, which one that has none gives as an empty list', () => {
+	expect(refusalOf(checkMain(({ main }) => {
+		delete main.extractors.revealedViews;
+	}))).toEqual({ file: mainFile, mistakes: [{ path: 'extractors.revealedViews', message: 'is missing' }] });
 });
 
 it('refuses an info by the name of the view, though their fields are the same', () => {

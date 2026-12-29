@@ -3,9 +3,10 @@
  * another they guess that of the next actor. A right guess scores 1. A session
  * is over once each has guessed.
  *
- * The rules push a step with every number in it, and the two extractors make
- * of it what each viewer sees: an actor their own number, and the audience 0,
- * which is nobody's.
+ * The rules push a step with every number in it, and the three extractors make
+ * of it what each viewer sees: an actor their own number, the audience 0,
+ * which is nobody's, and the revealed views every number, in `numbers`, which
+ * is empty for anyone else.
  */
 import { agentOf, as, initOf, INT, listOf, mainOf, objectOf, refTo, type TestApp } from './schema_json.ts';
 
@@ -13,7 +14,7 @@ import { agentOf, as, initOf, INT, listOf, mainOf, objectOf, refTo, type TestApp
 export const guess = (number: number) => ({ guess: number });
 
 const Step = objectOf({ guessCount: INT, numbers: listOf(INT) });
-const View = objectOf({ guessCount: INT, myNumber: INT });
+const View = objectOf({ guessCount: INT, myNumber: INT, numbers: listOf(INT) });
 const Action = objectOf({ guess: INT });
 const Info = objectOf({ guessCount: INT, myNumber: INT });
 const CONTEXT = objectOf({ numbers: listOf(INT), scores: listOf(INT), guessCount: INT, steps: listOf(refTo('Step')) });
@@ -36,8 +37,9 @@ const mainFile = () => mainOf({
 	extractors: {
 		activeActors: as(`${IS_OVER} ? [] : [ctx.guessCount]`, 'ctx', 'actors'),
 		info: as('Info(ctx.guessCount, ctx.numbers[actorIndex])', 'ctx', 'actorIndex', 'Info'),
-		views: as('actors.map(a, ctx.steps.map(step, View(step.guessCount, step.numbers[a])))', 'actors', 'ctx', 'View'),
-		audienceViews: as('ctx.steps.map(step, View(step.guessCount, 0))', 'ctx', 'View'),
+		views: as('actors.map(a, ctx.steps.map(step, View(step.guessCount, step.numbers[a], [])))', 'actors', 'ctx', 'View'),
+		audienceViews: as('ctx.steps.map(step, View(step.guessCount, 0, []))', 'ctx', 'View'),
+		revealedViews: as('ctx.steps.map(step, View(step.guessCount, 0, step.numbers))', 'ctx', 'View'),
 		isOver: as(IS_OVER, 'ctx', 'actors'),
 		result: as('ctx.scores', 'ctx'),
 	},

@@ -1,5 +1,5 @@
 /**
- * An app that hides something, by one step and the two extractors that make
+ * An app that hides something, by one step and the three extractors that make
  * the views of it. Each actor holds two cards, and puts one on the pile when
  * they are active: the one the action names, or the first of their hand when
  * they do not hold it. A card higher than the one it is put on scores 1.
@@ -50,10 +50,11 @@ const withCardPut = ({ hidden: { pile, hands }, actorIndex, card }: { readonly h
 	hands: hands.map((hand, index) => (index === actorIndex ? hand.filter((held) => held !== card) : hand)),
 });
 
-/** Refuses views, of the call given `input`, that are not of the whole pile and of the viewer's own hand alone. */
-const expectOnlyTheirOwnHand = Effect.fn(function* ({ context, input, hidden: { pile, hands } }: { readonly context: CelObject; readonly input: Input; readonly hidden: Hidden }) {
-	expect(yield* read({ context, input, extractor: 'views' })).toEqual(ACTORS.map((actor) => [{ pile, hand: hands[actor] }]));
-	expect(yield* read({ context, input, extractor: 'audienceViews' })).toEqual([{ pile, hand: [] }]);
+/** Refuses views, of the call given `input`, that are not of the whole pile and of the viewer's own hand alone, and revealed views that are not of every hand. */
+const expectOnlyTheirOwnHandButRevealed = Effect.fn(function* ({ context, input, hidden: { pile, hands } }: { readonly context: CelObject; readonly input: Input; readonly hidden: Hidden }) {
+	expect(yield* read({ context, input, extractor: 'views' })).toEqual(ACTORS.map((actor) => [{ pile, hand: hands[actor], hands: [] }]));
+	expect(yield* read({ context, input, extractor: 'audienceViews' })).toEqual([{ pile, hand: [], hands: [] }]);
+	expect(yield* read({ context, input, extractor: 'revealedViews' })).toEqual([{ pile, hand: [], hands }]);
 });
 
 /** A whole session, from its start to its end, whose actions `chooseAction` gives. Every call's views are held to what each viewer may see. */
@@ -61,7 +62,7 @@ const runSession = Effect.fn(function* (chooseAction: (given: { readonly context
 	let context = yield* prepare;
 	let hidden: Hidden = { pile: [], hands: context.hands as unknown as Hidden['hands'] };
 	expect(new Set(hidden.hands.flat()).size).toBe(6);
-	yield* expectOnlyTheirOwnHand({ context, input: NOBODY, hidden });
+	yield* expectOnlyTheirOwnHandButRevealed({ context, input: NOBODY, hidden });
 
 	for (let calls = 0; calls < 6; calls++) {
 		const actorIndex = calls % ACTORS.length;
@@ -72,7 +73,7 @@ const runSession = Effect.fn(function* (chooseAction: (given: { readonly context
 		hidden = withCardPut({ hidden, actorIndex, card: others.includes(action.card) ? action.card : first });
 		const input = { actorIndex, action };
 		context = yield* proceedEffect({ tomaton, context, input: { actors: ACTORS, ...input } });
-		yield* expectOnlyTheirOwnHand({ context, input, hidden });
+		yield* expectOnlyTheirOwnHandButRevealed({ context, input, hidden });
 	}
 
 	expect(yield* read({ context, extractor: 'isOver' })).toBe(true);
@@ -85,7 +86,7 @@ it('is taken', () => {
 	expect(Effect.runSync(validateSyncSchema({ files, manifest: EXAMPLE_MANIFEST }))).toBeUndefined();
 });
 
-describe('shows each actor their own hand and the audience none, from the start of a session to its end', () => {
+describe('shows each actor their own hand, the audience none and the revealed views every one, from the start of a session to its end', () => {
 	it('with the actions of its agent, which is given its own hand alone', () => Effect.runPromise(runSession(Effect.fn(function* ({ context, hidden, actorIndex }) {
 		const info = yield* read({ context, input: { ...NOBODY, actorIndex }, extractor: 'info' });
 		expect(info).toEqual({ pile: hidden.pile, hand: hidden.hands[actorIndex] });
