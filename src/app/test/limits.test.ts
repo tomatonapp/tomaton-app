@@ -6,7 +6,7 @@ it('holds the limits of an app', () => {
 		wholeApp: { maxFiles: 256, maxBytes: 10 * 1024 * 1024 },
 		json: { maxBytes: 1024 * 1024 },
 		definition: { maxDepth: 64 },
-		manifest: { maxActors: 100, maxAgents: 100, maxLocales: 64 },
+		manifest: { maxActors: 100, maxAsyncActors: 10, minSessionSeconds: 10, maxSessionSeconds: 120, maxAgents: 100, maxLocales: 64 },
 		displayStrings: { maxNameLength: 64 },
 		appStrings: { maxBytes: 64 * 1024, maxDepth: 64 },
 		description: { maxBytes: 64 * 1024 },

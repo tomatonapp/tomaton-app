@@ -6,14 +6,16 @@
 import type { TomatonDefinition } from '@tomatonapp/tomaton';
 import { Effect } from 'effect';
 import type { InvalidApp } from '../../app/failure.ts';
-import { readDefinition } from './definition/definition.ts';
-import { AGENT_EXTRACTORS, checkExtractors } from './checks/extractors.ts';
-import { agentFilesOf } from './files/file_paths.ts';
-import { FORM_WITH_EXTRACTORS } from './definition/form.ts';
-import { checkInitialContext } from './checks/initial_context.ts';
-import { AGENT_INPUT, checkInput } from './checks/inputs.ts';
-import { checkScopes } from './checks/scopes.ts';
-import { checkSharedObjects } from './checks/shared_types.ts';
+import { checkExtractors } from '../shared/checks/extractors.ts';
+import { checkInitialContext } from '../shared/checks/initial_context.ts';
+import { checkInput } from '../shared/checks/inputs.ts';
+import { checkScopes } from '../shared/checks/scopes.ts';
+import { checkSharedObjects } from '../shared/checks/shared_types.ts';
+import { readDefinition } from '../shared/definition/definition.ts';
+import { FORM_WITH_EXTRACTORS } from '../shared/definition/form.ts';
+import { agentFilesOf } from '../shared/files/file_paths.ts';
+import { AGENT_EXTRACTORS } from './checks/extractors.ts';
+import { AGENT_INPUT } from './checks/inputs.ts';
 
 /** Refuses an agent when the JSON of one of its two files is wrong. `main` is the definition of `main.json`, and `number` says which agent it is, for the file a mistake is told in. */
 export const validateSyncAgent: (given: {

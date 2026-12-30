@@ -6,7 +6,12 @@ This package says what an app holds, checks one and builds one. The tomaton itse
 
 **To write an app, begin with [`docs/writing-an-app.md`](docs/writing-an-app.md)**: how its folder is laid out, how to write its rules, its agents and its frontend, and the order of work. This file says what each file must hold.
 
-An app is of type **sync**: a session goes scene by scene. The active actors send their actions, and the scene is performed once they all have.
+An app is of one of two types, which its manifest says:
+
+- **sync**: a session goes scene by scene. The active actors send their actions, and the scene is performed once they all have.
+- **async**: a session goes tick by tick. Every 30 ms the rules are run once with the actions sent since the tick before, whoever sent one, and everyone is shown their view. It lasts from 10 to 120 seconds.
+
+What this file says of the rules, the extractors, the views and the agents is of a sync app. ["An async app"](#an-async-app) says what differs in the other.
 
 ```sh
 npm install github:tomatonapp/tomaton-app
@@ -45,8 +50,9 @@ An app is a folder, as it is uploaded:
 | Key | It is |
 |---|---|
 | `schemaVersion` | the version of the app's form: 2. Of a manifest with another number this alone is told, since the app has to be converted first |
-| `type` | `"sync"`. `"async"` is not there yet |
-| `actors` | how many actors a session may have, from `min` to `max`: whole numbers from 1 to 100 |
+| `type` | `"sync"` or `"async"` |
+| `actors` | how many actors a session may have, from `min` to `max`: whole numbers from 1 to 100 in a sync app, and from 1 to 10 in an async one, where each actor is shown a view of their own at every tick |
+| `sessionSeconds` | of an async app alone, which must have it: the shortest and the longest a session may last, `{ "min": 30, "max": 60 }`, in whole seconds from 10 to 120. The two may be the same. Whoever opens a session chooses its length between them |
 | `agentCount` | how many agents the app has, from 1 to 100. Each has its folder in `schema/agents/`, its icon and its name, by its number from 0, with none left out and no other |
 | `localeDirectories` | each locale the app has, mapped to the folder of `metadata/` that holds its words: `{ "en-US": "en", "en-GB": "en", "ja-JP": "ja" }`. A locale is a language and a region, and several may share a folder |
 | `defaultLocaleDirectory` | the locale directory shown to a person whose locale is not in the map. It is that of one of its locales |
@@ -66,6 +72,8 @@ A description shows a picture on a line of its own, with words for someone who c
 
 ### `schema/`
 
+An app of either type has the same files. This is what they hold in a sync app:
+
 | File | It is | Its `input`, exactly | It gives |
 |---|---|---|---|
 | `schema/main.json` | the tomaton that is run for each action | `actors`, `actorIndex`, `action` | the new context |
@@ -80,7 +88,7 @@ A tomaton is written as its definition, without `functions`: those are the same 
 
 ### `Action`, `Info` and `View`
 
-Three objects of `$defs` have the same name in every app, so that an app and its agents speak of one thing by one name. Their fields are the author's, and every other object has the name its author gives it.
+Three objects of `$defs` have the same name in every sync app, so that an app and its agents speak of one thing by one name. Their fields are the author's, and every other object has the name its author gives it.
 
 | Object | Where it is held |
 |---|---|
@@ -287,7 +295,7 @@ Beside these it has its two icons, `metadata/app-icon.png` and `metadata/agent-i
 
 ### The JSON Schemas
 
-For an editor or an AI that writes a file, `spec/` has the JSON Schema of each that has a fixed form: [`manifest.schema.json`](spec/manifest.schema.json), [`display-strings.schema.json`](spec/display-strings.schema.json), [`sync-main.schema.json`](spec/sync-main.schema.json), [`sync-init.schema.json`](spec/sync-init.schema.json) and [`sync-agent.schema.json`](spec/sync-agent.schema.json). An initial context has none, since its form is the `context` of its tomaton, and nor have the app strings, whose form is the app's own.
+For an editor or an AI that writes a file, `spec/` has the JSON Schema of each that has a fixed form: [`manifest.schema.json`](spec/manifest.schema.json), [`display-strings.schema.json`](spec/display-strings.schema.json), [`sync-main.schema.json`](spec/sync-main.schema.json), [`sync-init.schema.json`](spec/sync-init.schema.json) and [`sync-agent.schema.json`](spec/sync-agent.schema.json), and for an async app [`async-main.schema.json`](spec/async-main.schema.json), [`async-init.schema.json`](spec/async-init.schema.json) and [`async-agent.schema.json`](spec/async-agent.schema.json). An initial context has none, since its form is the `context` of its tomaton, and nor have the app strings, whose form is the app's own.
 
 ## Checking an app
 
@@ -335,7 +343,7 @@ The checks are made in this order, and stop at the first file found wrong.
 
 1. **The whole folder**: it has at most 256 files, which take at most 10 MB together, and each is `manifest.json` or in `schema/`, `metadata/` or `frontend/`.
 2. **`manifest.json`** is as above, with at most 100 agents and 64 locales.
-3. **`schema/`**, by the `type` of the manifest, as below.
+3. **`schema/`**, by the `type` of the manifest, as below, and as ["An async app"](#an-async-app) says for one.
 4. **`metadata/`**, as below.
 5. **`frontend/`** has `script.js`, of at most 4 MB, and nothing else but `styles.css`. What they do is not checked: a frontend is untrusted, and is run in a sandboxed frame.
 
@@ -361,7 +369,7 @@ Of a tomaton, each check is made only when those before it found nothing wrong, 
 1. **It is at most 64 levels deep**, a list or an object in another being a level, and **its parts** are those above, and no other.
 2. **It is a tomaton**: `validateTomaton` takes it, with the signatures of the functions.
 3. **Its `input`** has exactly the fields of the table. `actors` is a list of int, the index of every actor: `[0, 1, ..., n - 1]`. It is no number, since CEL makes no list from one, and `actors.map(p, 0)` is a score for each. `actorIndex` is an int, and is put in by whoever runs the session, never by an agent or a person.
-4. **Its extractors** are exactly the six in `main.json`, and `action` in an agent, with their types.
+4. **Its extractors** are exactly the seven in `main.json`, and `action` in an agent, with their types.
 5. **What it shares with `main.json` is the same.** An object of `$defs` that both have is, and in `init.json` the `context` too. The order of the fields counts, by `required`, since an object is built in it. An agent's context is its own.
 
    A `description` counts nowhere: a type is compared with that of `main.json`, or with the one an input or an extractor must have, without it.
@@ -379,6 +387,8 @@ What no check of a file can say is found when a session runs: that the views are
 
 ## The functions
 
+They are the same in an app of either type.
+
 | Function | Takes and gives | May be called in |
 |---|---|---|
 | `random(1, 6)` | two ints, gives an int from the first to the second | the `value` of an assign |
@@ -389,7 +399,7 @@ What no check of a file can say is found when a session runs: that the views are
 
 `makeSyncFunctions(source)` gives them, signature and code. `random` and `shuffle` draw from `source.state` and leave the next state there. **Whoever runs a tomaton sets `source.state` before each call, and reads it after one that succeeded**, so that a call that failed has drawn nothing that counts, and one made again draws the same.
 
-`makeSyncTomaton({ given, source })` makes the tomaton of `main.json`, of `init.json` or of an agent from the JSON as it is in the file, with these functions put in. It checks nothing itself: the app was validated.
+`makeSyncTomaton({ given, source })` makes the tomaton of `main.json`, of `init.json` or of an agent, of an app of either type, from the JSON as it is in the file, with these functions put in. It checks nothing itself: the app was validated.
 
 ```ts
 import { proceedEffect } from '@tomatonapp/tomaton';
@@ -483,24 +493,84 @@ An agent keeps a context of its own from one info to the next, and no other sees
 - **It has no init file.** What it must work out once, it does the first time it is given an info, by a field of its context that says whether it has.
 - One with nothing to keep has a context with no fields, and `{}` as its initial context.
 
+## An async app
+
+It has the files of a sync app, at the same paths, and the same functions. What differs is `sessionSeconds` in its manifest, the input of each tomaton, and the extractors. It has no active actors, no scenes and no `Info`.
+
+This package checks one and writes its frontend's types.
+
+### Its inputs
+
+| File | Its `input`, exactly |
+|---|---|
+| `schema/init.json` | `actors`, `sessionMilliseconds` |
+| `schema/main.json` | `actors`, `actions`, `elapsedMilliseconds`, `sessionMilliseconds` |
+| `schema/agents/<n>/agent.json` | `actors`, `actorIndex`, `view` |
+
+- **`actors`** is a list of int, the index of every actor, as in a sync app.
+- **`actions`** is a list of `ActorAction`: the actions of the tick, at most one of each actor, the last they sent since the tick before, in an order drawn for the tick. It is empty when nobody sent one. `main.json` is run once for each tick, with all of them, also when there are none.
+- **`elapsedMilliseconds`** is an int: how much of the session has passed at the tick, which is the tick's number, from 1, times 30. It is counted from the ticks and read from no clock, so the same seeds and actions give the same session.
+- **`sessionMilliseconds`** is an int: the length chosen for the session, its seconds times 1,000.
+- **`view`** is a `View`: the one that the actor `actorIndex` was last shown. An agent is given nothing else of the session.
+
+**The last tick** is the first at which `elapsedMilliseconds >= sessionMilliseconds`, and the rules may tell it by that. The session is over after it, whatever `isOver` says. Since 30 does not divide every length, it may be up to 29 ms past the length.
+
+### `ActorAction`
+
+An action with who sent it. Every async `main.json` declares it in `$defs`, exactly so, but for descriptions, since whoever runs the session puts the `actorIndex` beside the action:
+
+```json
+{
+  "type": "object",
+  "properties": { "actorIndex": { "type": "integer" }, "action": { "$ref": "#/$defs/Action" } },
+  "required": ["actorIndex", "action"],
+  "additionalProperties": false
+}
+```
+
+`Action` and `View` are the author's own, as in a sync app, and an `Action` names no actor.
+
+### Its extractors
+
+| Extractor of `main.json` | Gives |
+|---|---|
+| `views` | a list of `View`: one for each actor, in actor order, what each is shown now |
+| `audienceView` | a `View`: what the audience is shown now |
+| `revealedView` | a `View`: the session now with everything in it, which nobody is given until the session is over. An app that hides nothing gives what `audienceView` gives |
+| `isOver` | a bool: whether the session is over before its time is up |
+| `result` | a list of int: a score for each actor, read once the session is over |
+
+- An agent has the one extractor `action`, as in a sync app.
+- **Every one is required.** One that is left out is a mistake, and so is one that is not in the table, such as `info` or `activeActors`.
+- **Each is given the whole input of the tick it is read after.** At the start, before the first tick, `actions` is empty and `elapsedMilliseconds` is 0.
+- **A view is of now**, and there is one for each viewer: it is made of the context by the extractor, and the rules push onto no list.
+
+### Its checks
+
+`schema/` is checked in the order of a sync app's, with these inputs and extractors. An `ActorAction` that is declared otherwise is told after the extractors, and one that is missing before anything else in `main.json`, both at `$defs.ActorAction`.
+
+What no check of a file can say is found when a session runs: that `views` has a view for each actor, and `result` a score for each.
+
+A whole async app is in [`src/schema/async/test/example/`](https://github.com/tomatonapp/tomaton-app/tree/main/src/schema/async/test/example): a lantern hangs over one of ten places in a ring and jumps now and then, and the actors walk to it.
+
 ## The frontend's types
 
 ```
 npm run types -- <app dir> <out file>
 ```
 
-It writes the TypeScript types an app's frontend is written against, which an app keeps at `fe/messages.ts`: `View`, `Info` and `TomatonAction`, from the `View`, the `Info` and the `Action` of `schema/main.json`; `Strings`, from the app strings of the default locale directory; and the five messages between the frame and the page that holds it, with those filled in. It reads the manifest, `schema/main.json` and those app strings, so an app's own folder will do before its frontend is built. In code it is `readFrontendTypes(files)`.
+It writes the TypeScript types an app's frontend is written against, which an app keeps at `fe/messages.ts`: `View`, `TomatonAction` and, of a sync app, `Info`, from the `View`, the `Action` and the `Info` of `schema/main.json`; `Strings`, from the app strings of the default locale directory; and the messages between the frame and the page that holds it, five of a sync app and four of an async one, with those filled in. It reads the manifest, `schema/main.json` and those app strings, so an app's own folder will do before its frontend is built. In code it is `readFrontendTypes(files)`.
 
 - They are `type` declarations, and nothing in them runs.
 - An `integer` and a `number` are both `number`, a list is a `ReadonlyArray`, and an object of `$defs` is written out where it is used.
 - A text with an `enum` is the union of its texts, `"LIFT" | "SANDBAG"`, so the compiler refuses any other.
 - The `description` of a field is a comment above it. That of an object of `$defs`, or of the items of a list, is seen in `schema/` alone.
-- **A frontend is sent one viewer's views, one at a time**, as `view`, with the one before it as `previousView`: it does not know of the lists the extractors give.
+- **A frontend is sent one viewer's views, one at a time**, as `view`: it does not know of the lists the extractors give. In a sync app the one before it comes too, as `previousView`; in an async app a view comes alone, with `elapsedMilliseconds` and `sessionMilliseconds`.
 - `MESSAGES_VERSION` is the version of the messages, which a frontend says when it is ready.
 
 ## The frame
 
-An app's frontend is code nobody has reviewed, so it runs in a sandboxed frame served from an address of its own. [`docs/frame.md`](docs/frame.md) has why, how it is served and the five messages.
+An app's frontend is code nobody has reviewed, so it runs in a sandboxed frame served from an address of its own. [`docs/frame.md`](docs/frame.md) has why, how it is served and the messages.
 
 - `framePageAndCspOf` gives the page of a frame, with the app's script and styles in it, and the policy the page is served with.
 - **A file pass** is what an address of an app's file carries, so that only someone who was let in opens it: `makeFilePass` makes one, signed and with the time it ends, and `readFilePass` gives what a right one says, or `undefined` for any other.
@@ -551,12 +621,15 @@ src/                  validate_app.ts makes the checks in order
 src/app/              an app as a whole, which every check uses: its files and how one is read, its layout, its limits,
                       and how what is wrong in it is told
 src/manifest/         manifest.json
-src/schema/sync/      the schema/ of a sync app: sync_schema.ts makes the checks in order, with sync_tomatons.ts and sync_agent.ts
-  files/              which files it has
+src/schema/shared/    the schema/ of an app of either type
+  files/              which files it has, and reading them
   definition/         from the JSON of a file to a valid definition
-  checks/             what a sync app needs of a valid definition, beyond the tomaton's own checks
+  checks/             what a valid definition is held to, beyond the tomaton's own checks
   functions/          random, shuffle and sum, which a session calls too
   make_sync_tomaton.ts  a tomaton to run, from the JSON of a file
+src/schema/sync/      what is a sync app's own: sync_schema.ts makes the checks in order, with sync_tomatons.ts and
+                      sync_agent.ts, and checks/ has its inputs and its extractors
+src/schema/async/     what is an async app's own, laid out as sync/: checks/ has ActorAction too
 src/metadata/         metadata.ts makes the checks in order; the app's icon, which locale directories there are, reading what
                       each says, and reading a PNG
   locale_directory/   the three files of a locale directory
@@ -576,12 +649,13 @@ docs/                 writing-an-app.md, for whoever writes an app, frame.md, on
 - **The main entry loads neither esbuild nor TypeScript**, which only what builds an app needs. `src/test/index.test.ts` holds what each entry exports and what it loads.
 - **`src/test/test_app.ts` is built with the package**, alone of the test folders with what it imports, since other packages' tests import it. It uses neither Vitest nor Node's own modules, since those tests may run in a Worker.
 - **What can fail returns an Effect**, and nothing has a second form without it.
-- Which files a folder of an app may have is said in the folder of `src/` that checks it, since the files of `schema/` depend on the type of the app.
+- **`src/schema/shared/` imports nothing of `sync/` or `async/`, and neither of those imports the other**, so that a change for one type of app leaves the other as it is. `src/test/index.test.ts` holds it.
+- Which files a folder of an app may have is said in the folder of `src/` that checks it.
 - What the tomaton says of a definition is not said again here: a spec is made of the tomaton's own, and a check reads only a definition the tomaton has taken.
 - `random` and `shuffle` always draw the same from the same seed, by numbers that a test holds.
 - **It names `@tomatonapp/tomaton` by its repository** (`github:tomatonapp/tomaton`), which npm fetches and builds when it installs this package. How the packages are developed together, linked and read from their sources, is in [`docs/architecture.md`](docs/architecture.md).
 
-In a clone, `npm install` installs the tomaton and builds this package, and `npm run lint`, `npm run typecheck` and `npm test` are its three checks ([`tomaton`'s `CONVENTIONS.md`](https://github.com/tomatonapp/tomaton/blob/main/CONVENTIONS.md)), which `.github/workflows/check.yml` runs on every push. `npm run validate`, `npm run types` and `npm run build`, which writes `dist/`, are run here too, and `npm run spec`, which writes `spec/` again.
+In a clone, `npm install` installs the tomaton and builds this package, and `npm run lint`, `npm run typecheck` and `npm test` are its three checks, which `.github/workflows/check.yml` runs on every push. `npm run validate`, `npm run types` and `npm run build`, which writes `dist/`, are run here too, and `npm run spec`, which writes `spec/` again.
 
 ## License
 

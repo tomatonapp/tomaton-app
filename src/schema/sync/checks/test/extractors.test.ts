@@ -1,6 +1,7 @@
 import { Effect } from 'effect';
 import { expect, it } from 'vitest';
-import { AGENT_EXTRACTORS, checkExtractors, MAIN_EXTRACTORS } from '../extractors.ts';
+import { checkExtractors } from '../../../shared/checks/extractors.ts';
+import { AGENT_EXTRACTORS, MAIN_EXTRACTORS } from '../extractors.ts';
 import { AGENT_FILE, as, exampleDefinitions, type Files, refusalOf } from '../../test/making.ts';
 
 const mainFile = 'schema/main.json';

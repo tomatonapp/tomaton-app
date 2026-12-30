@@ -1,7 +1,6 @@
-import type { TomatonDefinition } from '@tomatonapp/tomaton';
-import type { Effect } from 'effect';
-import { ensureNoMistakes, type InvalidApp } from '../../../app/failure.ts';
-import { ACTION, BOOL, findDifferences, INFO, LIST_OF_INT, LIST_OF_LIST_OF_VIEW, LIST_OF_VIEW, type RequiredFields } from './required_fields.ts';
+/** The extractors of the tomatons of a sync app. */
+import { ACTION, BOOL, LIST_OF_INT, LIST_OF_VIEW, type RequiredFields } from '../../shared/checks/required_fields.ts';
+import { INFO, LIST_OF_LIST_OF_VIEW } from './required_fields.ts';
 
 /** What whoever runs the session reads out of the context of `main.json`. */
 export const MAIN_EXTRACTORS: RequiredFields = {
@@ -22,10 +21,3 @@ export const MAIN_EXTRACTORS: RequiredFields = {
 
 /** What is read out of an agent once it was given an info. */
 export const AGENT_EXTRACTORS: RequiredFields = { action: ACTION };
-
-/** Refuses a definition whose extractors are not exactly the `requiredFields`, each with its type. */
-export const checkExtractors = ({ file, requiredFields, definition: { extractors } }: { readonly file: string; readonly requiredFields: RequiredFields; readonly definition: TomatonDefinition }): Effect.Effect<void, InvalidApp> => {
-	const declaredFields = Object.fromEntries(Object.entries(extractors).map(([name, { returns }]) => [name, returns]));
-	const pathOfName = (name: string) => `extractors.${name}`;
-	return ensureNoMistakes({ file, mistakes: findDifferences({ requiredFields, declaredFields, pathOfName, pathOfType: (name) => `${pathOfName(name)}.returns` }) });
-};

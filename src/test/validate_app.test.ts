@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
+import { exampleApp as asyncExampleApp } from '../schema/async/test/making.ts';
 import { bytesOf, exampleApp } from '../schema/sync/test/making.ts';
 import { validateApp, validateAppSchema } from '../validate_app.ts';
 import { jsonBytesOf, refusalOrNone } from './making.ts';
@@ -36,6 +37,28 @@ describe('the steps, in order', () => {
 
 	it.each(mistakes.map(([file], index) => ({ file, index })))('tells $file before the mistakes of the steps after it', ({ file, index }) => {
 		expect(refusalWith(Object.fromEntries(mistakes.slice(index)))?.file).toBe(file);
+	});
+});
+
+describe('an async app', () => {
+	/** Both checks of the async example with `others` in it, one after the other. */
+	const refusalsWith = (others: Others) => [validateApp, validateAppSchema].map((validate) => refusalOrNone(validate(asyncExampleApp(others))));
+	const jsonOfAsync = (file: string) => JSON.parse(new TextDecoder().decode(asyncExampleApp().get(file)));
+
+	it('is taken when its every file is valid', () => {
+		expect(refusalsWith({})).toEqual([undefined, undefined]);
+	});
+
+	it('is held to the checks of its type, and a sync one to those of its own', () => {
+		const refusal = (path: string) => ({ file: 'schema/main.json', mistakes: expect.arrayContaining([expect.objectContaining({ path })]) });
+		expect(refusalsWith({ 'schema/main.json': example.get('schema/main.json') })).toEqual([refusal('$defs.ActorAction'), refusal('$defs.ActorAction')]);
+		const asyncMain = { 'schema/main.json': asyncExampleApp().get('schema/main.json') };
+		expect(refusalWith(asyncMain)).toEqual(refusal('input.properties.actions'));
+	});
+
+	it.each(['manifest.json', 'schema/main.json', 'schema/init.json', 'schema/agents/0/agent.json'])('is refused for a key too many in %s, at that file', (file) => {
+		const refusal = { file, mistakes: [{ path: 'more', message: 'Expected no excess property' }] };
+		expect(refusalsWith({ [file]: jsonBytesOf({ ...jsonOfAsync(file), more: 1 }) })).toEqual([refusal, refusal]);
 	});
 });
 

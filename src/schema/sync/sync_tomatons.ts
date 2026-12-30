@@ -8,13 +8,15 @@
 import type { TomatonDefinition } from '@tomatonapp/tomaton';
 import { Effect } from 'effect';
 import type { InvalidApp } from '../../app/failure.ts';
-import { readDefinition } from './definition/definition.ts';
-import { checkExtractors, MAIN_EXTRACTORS } from './checks/extractors.ts';
-import { INIT_FILE, MAIN_FILE } from './files/file_paths.ts';
-import { FORM_WITH_EXTRACTORS, FORM_WITHOUT_EXTRACTORS } from './definition/form.ts';
-import { checkInput, INIT_INPUT, MAIN_INPUT } from './checks/inputs.ts';
-import { checkScopes } from './checks/scopes.ts';
-import { checkSharedContext } from './checks/shared_types.ts';
+import { checkExtractors } from '../shared/checks/extractors.ts';
+import { checkInput } from '../shared/checks/inputs.ts';
+import { checkScopes } from '../shared/checks/scopes.ts';
+import { checkSharedContext } from '../shared/checks/shared_types.ts';
+import { readDefinition } from '../shared/definition/definition.ts';
+import { FORM_WITH_EXTRACTORS, FORM_WITHOUT_EXTRACTORS } from '../shared/definition/form.ts';
+import { INIT_FILE, MAIN_FILE } from '../shared/files/file_paths.ts';
+import { MAIN_EXTRACTORS } from './checks/extractors.ts';
+import { INIT_INPUT, MAIN_INPUT } from './checks/inputs.ts';
 
 /** Refuses a definition of `main.json` that has not the input and the extractors of one, or lists in a scope what it may not. */
 export const checkMain = Effect.fn(function* (main: TomatonDefinition): Effect.fn.Return<void, InvalidApp> {

@@ -1,0 +1,90 @@
+{
+  "$defs": {
+    "Action": {
+      "type": "object",
+      "properties": { "step": { "type": "integer", "minimum": -1, "maximum": 1, "description": "One place to either side, or 0 to stay" } },
+      "required": ["step"],
+      "additionalProperties": false
+    },
+    "ActorAction": {
+      "type": "object",
+      "properties": { "actorIndex": { "type": "integer" }, "action": { "$ref": "#/$defs/Action" } },
+      "required": ["actorIndex", "action"],
+      "additionalProperties": false
+    },
+    "View": {
+      "type": "object",
+      "properties": {
+        "places": { "type": "array", "items": { "type": "integer" } },
+        "lantern": { "type": "integer" },
+        "jumpsAt": { "type": "integer", "description": "The time at which the lantern jumps next, in milliseconds, or -1 where it is not told" },
+        "scores": { "type": "array", "items": { "type": "integer" } }
+      },
+      "required": ["places", "lantern", "jumpsAt", "scores"],
+      "additionalProperties": false
+    }
+  },
+  "context": {
+    "type": "object",
+    "properties": {
+      "places": { "type": "array", "items": { "type": "integer" } },
+      "lantern": { "type": "integer" },
+      "jumpsAt": { "type": "integer", "description": "The time at which the lantern jumps next, in milliseconds, which nobody is told" },
+      "scores": { "type": "array", "items": { "type": "integer" } }
+    },
+    "required": ["places", "lantern", "jumpsAt", "scores"],
+    "additionalProperties": false
+  },
+  "input": {
+    "type": "object",
+    "properties": {
+      "actors": { "type": "array", "items": { "type": "integer" } },
+      "actions": { "type": "array", "items": { "$ref": "#/$defs/ActorAction" } },
+      "elapsedMilliseconds": { "type": "integer" },
+      "sessionMilliseconds": { "type": "integer" }
+    },
+    "required": ["actors", "actions", "elapsedMilliseconds", "sessionMilliseconds"],
+    "additionalProperties": false
+  },
+  "states": {
+    "start": {
+      "assigns": [
+        {
+          "path": { "expression": "ctx.places", "scope": ["ctx"] },
+          "value": {
+            "expression": "actors.map(a, (ctx.places[a] + sum(actions.filter(sent, sent.actorIndex == a).map(sent, sent.action.step)) + 10) % 10)",
+            "scope": ["actors", "ctx", "sum", "actions"]
+          }
+        }
+      ],
+      "next": { "expression": "elapsedMilliseconds >= ctx.jumpsAt ? to.jump : to.score", "scope": ["elapsedMilliseconds", "ctx", "to"] }
+    },
+    "jump": {
+      "assigns": [
+        { "path": { "expression": "ctx.lantern", "scope": ["ctx"] }, "value": { "expression": "random(0, 9)", "scope": ["random"] } },
+        { "path": { "expression": "ctx.jumpsAt", "scope": ["ctx"] }, "value": { "expression": "elapsedMilliseconds + random(1000, 4000)", "scope": ["elapsedMilliseconds", "random"] } }
+      ],
+      "next": { "expression": "to.score", "scope": ["to"] }
+    },
+    "score": {
+      "assigns": [
+        {
+          "path": { "expression": "ctx.scores", "scope": ["ctx"] },
+          "value": { "expression": "actors.map(a, ctx.scores[a] + (ctx.places[a] == ctx.lantern ? 1 : 0))", "scope": ["actors", "ctx"] }
+        }
+      ],
+      "next": { "expression": "to.final", "scope": ["to"] }
+    }
+  },
+  "extractors": {
+    "views": {
+      "expression": "actors.map(a, View(ctx.places, ctx.lantern, -1, ctx.scores))",
+      "scope": ["actors", "ctx", "View"],
+      "returns": { "type": "array", "items": { "$ref": "#/$defs/View" } }
+    },
+    "audienceView": { "expression": "View(ctx.places, ctx.lantern, -1, ctx.scores)", "scope": ["ctx", "View"], "returns": { "$ref": "#/$defs/View" } },
+    "revealedView": { "expression": "View(ctx.places, ctx.lantern, ctx.jumpsAt, ctx.scores)", "scope": ["ctx", "View"], "returns": { "$ref": "#/$defs/View" } },
+    "isOver": { "expression": "ctx.scores.exists(score, score >= 1000)", "scope": ["ctx"], "returns": { "type": "boolean" } },
+    "result": { "expression": "ctx.scores", "scope": ["ctx"], "returns": { "type": "array", "items": { "type": "integer" } } }
+  }
+}

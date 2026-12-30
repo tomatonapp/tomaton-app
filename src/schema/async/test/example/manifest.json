@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 2,
+  "type": "async",
+  "actors": { "min": 1, "max": 5 },
+  "sessionSeconds": { "min": 10, "max": 60 },
+  "agentCount": 1,
+  "localeDirectories": { "en-US": "en" },
+  "defaultLocaleDirectory": "en"
+}

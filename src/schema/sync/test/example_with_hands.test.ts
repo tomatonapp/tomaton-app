@@ -7,11 +7,11 @@
 import { type CelObject, extractEffect, implementationsOf, makeTomatonEffect, proceedEffect, type TomatonDefinition } from '@tomatonapp/tomaton';
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { readDefinition } from '../definition/definition.ts';
-import { FORM_WITH_EXTRACTORS, FORM_WITHOUT_EXTRACTORS } from '../definition/form.ts';
-import { INIT_FILE, INITIAL_CONTEXT_FILE, MAIN_FILE } from '../files/file_paths.ts';
-import { makeSyncFunctions } from '../functions/functions.ts';
-import { seedRandom } from '../functions/random.ts';
+import { readDefinition } from '../../shared/definition/definition.ts';
+import { FORM_WITH_EXTRACTORS, FORM_WITHOUT_EXTRACTORS } from '../../shared/definition/form.ts';
+import { INIT_FILE, INITIAL_CONTEXT_FILE, MAIN_FILE } from '../../shared/files/file_paths.ts';
+import { makeSyncFunctions } from '../../shared/functions/functions.ts';
+import { seedRandom } from '../../shared/functions/random.ts';
 import { validateSyncSchema } from '../sync_schema.ts';
 import { AGENT_FILE, EXAMPLE_MANIFEST, readAppFiles } from './making.ts';
 

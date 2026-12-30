@@ -1,0 +1,45 @@
+{
+  "$defs": {
+    "Action": {
+      "type": "object",
+      "properties": { "step": { "type": "integer", "minimum": -1, "maximum": 1 } },
+      "required": ["step"],
+      "additionalProperties": false
+    },
+    "View": {
+      "type": "object",
+      "properties": {
+        "places": { "type": "array", "items": { "type": "integer" } },
+        "lantern": { "type": "integer" },
+        "jumpsAt": { "type": "integer" },
+        "scores": { "type": "array", "items": { "type": "integer" } }
+      },
+      "required": ["places", "lantern", "jumpsAt", "scores"],
+      "additionalProperties": false
+    }
+  },
+  "context": { "type": "object", "properties": { "step": { "type": "integer" } }, "required": ["step"], "additionalProperties": false },
+  "input": {
+    "type": "object",
+    "properties": { "actors": { "type": "array", "items": { "type": "integer" } }, "actorIndex": { "type": "integer" }, "view": { "$ref": "#/$defs/View" } },
+    "required": ["actors", "actorIndex", "view"],
+    "additionalProperties": false
+  },
+  "states": {
+    "start": {
+      "assigns": [
+        {
+          "path": { "expression": "ctx.step", "scope": ["ctx"] },
+          "value": {
+            "expression": "cel.bind(ahead, (view.lantern - view.places[actorIndex] + 10) % 10, ahead == 0 ? 0 : (ahead <= 5 ? 1 : -1))",
+            "scope": ["view", "actorIndex"]
+          }
+        }
+      ],
+      "next": { "expression": "to.final", "scope": ["to"] }
+    }
+  },
+  "extractors": {
+    "action": { "expression": "Action(ctx.step)", "scope": ["ctx", "Action"], "returns": { "$ref": "#/$defs/Action" } }
+  }
+}

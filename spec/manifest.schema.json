@@ -3,76 +3,178 @@
 	"$id": "manifest.schema.json",
 	"title": "Tomaton app manifest",
 	"description": "`manifest.json`, at the top of the tomaton app, beside its three folders: `schema/` (the tomatons and the agents), `metadata/` (a directory for each locale the app has words for, the pictures of the description, and the icons) and `frontend/` (the script and the styles, built). It says what must be known of the app and is not words.",
-	"type": "object",
-	"properties": {
-		"schemaVersion": {
-			"type": "number",
-			"enum": [
-				2
-			],
-			"description": "The version of the app's form the app is written in, which must be 2. It is not the version of the app itself."
-		},
-		"type": {
-			"type": "string",
-			"enum": [
-				"sync"
-			],
-			"description": "How a session of the app goes, which says what files `schema/` holds. `sync` goes scene by scene: the active actors send their actions, and the scene is performed once they all have. It is the only type there is yet."
-		},
-		"actors": {
+	"anyOf": [
+		{
 			"type": "object",
 			"properties": {
-				"min": {
-					"type": "integer",
-					"minimum": 1,
-					"maximum": 100
+				"schemaVersion": {
+					"type": "number",
+					"enum": [
+						2
+					],
+					"description": "The version of the app's form the app is written in, which must be 2. It is not the version of the app itself."
 				},
-				"max": {
+				"type": {
+					"type": "string",
+					"enum": [
+						"sync"
+					],
+					"description": "How a session of the app goes, which says what the files of `schema/` hold. `sync` goes scene by scene: the active actors send their actions, and the scene is performed once they all have."
+				},
+				"actors": {
+					"type": "object",
+					"properties": {
+						"min": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 100
+						},
+						"max": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 100
+						}
+					},
+					"required": [
+						"min",
+						"max"
+					],
+					"additionalProperties": false,
+					"description": "How many actors a session of the app may have, from `min` to `max`, which may be the same. `min` must not be greater than `max`, which a JSON Schema of this file cannot check."
+				},
+				"agentCount": {
 					"type": "integer",
 					"minimum": 1,
-					"maximum": 100
+					"maximum": 100,
+					"description": "How many agents the app has. Each has its folder `schema/agents/<n>/`, its icon and its name, by its number from 0, with none left out and no other. So an app with a file left out is refused, and is not an app with fewer agents."
+				},
+				"localeDirectories": {
+					"type": "object",
+					"additionalProperties": {
+						"type": "string",
+						"pattern": "^(?!(?:images|agent-icons)$)[a-z0-9-]+$"
+					},
+					"propertyNames": {
+						"type": "string",
+						"pattern": "^[a-z]{2}-[A-Z]{2}$"
+					},
+					"minProperties": 1,
+					"maxProperties": 64,
+					"description": "Each locale the app has, mapped to the directory that holds its words, `metadata/<directory>/`: `{ \"en-US\": \"en\", \"en-GB\": \"en\", \"ja-JP\": \"ja\" }`. A locale is a language and a region (`en-US`), never a language alone, and is looked up exactly. Several locales may share one directory. Every directory named here is in `metadata/`, and `metadata/` has no other, but `images/` and `agent-icons/`."
+				},
+				"defaultLocaleDirectory": {
+					"type": "string",
+					"pattern": "^(?!(?:images|agent-icons)$)[a-z0-9-]+$",
+					"description": "The directory a person is shown when their locale is not in `localeDirectories`. It is the directory of at least one locale there, which a JSON Schema of this file cannot check, and its display strings are required."
 				}
 			},
 			"required": [
-				"min",
-				"max"
+				"schemaVersion",
+				"type",
+				"actors",
+				"agentCount",
+				"localeDirectories",
+				"defaultLocaleDirectory"
 			],
 			"additionalProperties": false,
-			"description": "How many actors a session of the app may have, from `min` to `max`, which may be the same. `min` must not be greater than `max`, which a JSON Schema of this file cannot check."
+			"title": "Manifest of a sync app"
 		},
-		"agentCount": {
-			"type": "integer",
-			"minimum": 1,
-			"maximum": 100,
-			"description": "How many agents the app has. Each has its folder `schema/agents/<n>/`, its icon and its name, by its number from 0, with none left out and no other. So an app with a file left out is refused, and is not an app with fewer agents."
-		},
-		"localeDirectories": {
+		{
 			"type": "object",
-			"additionalProperties": {
-				"type": "string",
-				"pattern": "^(?!(?:images|agent-icons)$)[a-z0-9-]+$"
+			"properties": {
+				"schemaVersion": {
+					"type": "number",
+					"enum": [
+						2
+					],
+					"description": "The version of the app's form the app is written in, which must be 2. It is not the version of the app itself."
+				},
+				"type": {
+					"type": "string",
+					"enum": [
+						"async"
+					],
+					"description": "How a session of the app goes, which says what the files of `schema/` hold. `async` goes tick by tick: every 30 ms the rules are run once, with the actions sent since the tick before, also when there are none, and everyone is shown their view."
+				},
+				"actors": {
+					"type": "object",
+					"properties": {
+						"min": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 10
+						},
+						"max": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 10
+						}
+					},
+					"required": [
+						"min",
+						"max"
+					],
+					"additionalProperties": false,
+					"description": "How many actors a session of the app may have, from `min` to `max`, which may be the same. `min` must not be greater than `max`, which a JSON Schema of this file cannot check."
+				},
+				"sessionSeconds": {
+					"type": "object",
+					"properties": {
+						"min": {
+							"type": "integer",
+							"minimum": 10,
+							"maximum": 120
+						},
+						"max": {
+							"type": "integer",
+							"minimum": 10,
+							"maximum": 120
+						}
+					},
+					"required": [
+						"min",
+						"max"
+					],
+					"additionalProperties": false,
+					"description": "The shortest and the longest a session of the app may last, in seconds, from `min` to `max`, which may be the same. Whoever opens a session chooses its length between the two. `min` must not be greater than `max`, which a JSON Schema of this file cannot check."
+				},
+				"agentCount": {
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 100,
+					"description": "How many agents the app has. Each has its folder `schema/agents/<n>/`, its icon and its name, by its number from 0, with none left out and no other. So an app with a file left out is refused, and is not an app with fewer agents."
+				},
+				"localeDirectories": {
+					"type": "object",
+					"additionalProperties": {
+						"type": "string",
+						"pattern": "^(?!(?:images|agent-icons)$)[a-z0-9-]+$"
+					},
+					"propertyNames": {
+						"type": "string",
+						"pattern": "^[a-z]{2}-[A-Z]{2}$"
+					},
+					"minProperties": 1,
+					"maxProperties": 64,
+					"description": "Each locale the app has, mapped to the directory that holds its words, `metadata/<directory>/`: `{ \"en-US\": \"en\", \"en-GB\": \"en\", \"ja-JP\": \"ja\" }`. A locale is a language and a region (`en-US`), never a language alone, and is looked up exactly. Several locales may share one directory. Every directory named here is in `metadata/`, and `metadata/` has no other, but `images/` and `agent-icons/`."
+				},
+				"defaultLocaleDirectory": {
+					"type": "string",
+					"pattern": "^(?!(?:images|agent-icons)$)[a-z0-9-]+$",
+					"description": "The directory a person is shown when their locale is not in `localeDirectories`. It is the directory of at least one locale there, which a JSON Schema of this file cannot check, and its display strings are required."
+				}
 			},
-			"propertyNames": {
-				"type": "string",
-				"pattern": "^[a-z]{2}-[A-Z]{2}$"
-			},
-			"minProperties": 1,
-			"maxProperties": 64,
-			"description": "Each locale the app has, mapped to the directory that holds its words, `metadata/<directory>/`: `{ \"en-US\": \"en\", \"en-GB\": \"en\", \"ja-JP\": \"ja\" }`. A locale is a language and a region (`en-US`), never a language alone, and is looked up exactly. Several locales may share one directory. Every directory named here is in `metadata/`, and `metadata/` has no other, but `images/` and `agent-icons/`."
-		},
-		"defaultLocaleDirectory": {
-			"type": "string",
-			"pattern": "^(?!(?:images|agent-icons)$)[a-z0-9-]+$",
-			"description": "The directory a person is shown when their locale is not in `localeDirectories`. It is the directory of at least one locale there, which a JSON Schema of this file cannot check, and its display strings are required."
+			"required": [
+				"schemaVersion",
+				"type",
+				"actors",
+				"sessionSeconds",
+				"agentCount",
+				"localeDirectories",
+				"defaultLocaleDirectory"
+			],
+			"additionalProperties": false,
+			"title": "Manifest of an async app"
 		}
-	},
-	"required": [
-		"schemaVersion",
-		"type",
-		"actors",
-		"agentCount",
-		"localeDirectories",
-		"defaultLocaleDirectory"
-	],
-	"additionalProperties": false
+	]
 }

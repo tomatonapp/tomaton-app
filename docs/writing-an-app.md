@@ -7,6 +7,8 @@ For whoever writes an app: what an app adds to a tomaton, how its files are laid
 1. [The tomaton's README](https://github.com/tomatonapp/tomaton/blob/main/README.md): what a tomaton is, its definition, its types and their limits, its states, its extractors, its expressions and what they list in their `scope`.
 2. [This package's README](../README.md): each file of an app and what it must hold, a whole small app as an example, the functions `random`, `shuffle` and `sum`, the seven extractors with what each is given, and every limit of a file.
 
+This guide is about a **sync** app, whose session goes scene by scene. An **async** one, whose session goes by the clock, has no scenes, no active actors and no info, and ["Writing an async app"](#writing-an-async-app) says how to write it; its files, its words, its pictures and the commands are the same.
+
 ## What an app adds to a tomaton
 
 A tomaton alone is a context that its rules change. In an app, several people and agents act on one:
@@ -115,7 +117,7 @@ Building it writes the app as it is uploaded: `manifest.json`, `schema/` and `me
 
 It has no other. It decides no rule and keeps nothing.
 
-It runs in one sandboxed frame on the page, and talks to the page by five messages and no other way ([`frame.md`](frame.md)):
+It runs in one sandboxed frame on the page, and talks to the page by five messages and no other way ([`frame.md`](frame.md)), which are four in an async app:
 
 - It listens for messages before it says `ready`, and takes one only from `window.parent`.
 - A `show` that comes alone is drawn at once. One that comes with `previousView` has its view change played, which ends when the next `show` arrives. It says `shown` once the view change is over.
@@ -157,6 +159,45 @@ What makes one easy to get right:
 - **It fits a narrow frame**: a phone's width, and less height than the window.
 - **With `prefers-reduced-motion`**, a view change is a plain fade.
 - **The audio is made only once a `show` says sound is on** (`isSoundOn`), never before: a person may block an app's sound, and the frame then has no `AudioContext`.
+
+## Writing an async app
+
+In an async app nobody waits for anybody: every 30 ms, a tick, the rules run once with whatever was sent since the tick before, and everyone is shown their view. [The README](../README.md#an-async-app) has its files, its inputs and its extractors, and [`frame.md`](frame.md) its messages. How to write one:
+
+**The rules run once a tick**
+
+- `actions` has at most one action of each actor, and is often empty, so what moves by itself moves in every run, and not only when somebody acts.
+- Each action says whose it is: `actions.filter(sent, sent.actorIndex == a)` is what actor `a` sent in the tick, none or one.
+- **What an actor goes on doing is kept in the context**, such as the direction they walk in: an action is given once, at the tick it is taken, and not again at the next.
+- Their order is drawn for each tick. Let it decide where two actors want one thing, so that no index comes first each time.
+- A tick is short, and there are many: 4,000 in a session of two minutes. Keep the work of one small, and what the context holds from growing.
+
+**Time comes in the input**
+
+- `elapsedMilliseconds` says how much of the session has passed, and `sessionMilliseconds` how long it is. The rules have no other clock, and need no count of ticks in the context.
+- Write speeds and waits in milliseconds, and compare them with `elapsedMilliseconds`: keep when a thing happens next (`ctx.jumpsAt`), and let it happen at the first tick that has reached it (`elapsedMilliseconds >= ctx.jumpsAt`).
+- The session ends by itself at the tick where `elapsedMilliseconds >= sessionMilliseconds`. `isOver` is for an end before that, and `false` in an app that has none. Let `result` hold at any tick.
+- A session may be as short as the shortest your manifest says and as long as the longest, so let the rules read `sessionMilliseconds` where the pace depends on it.
+
+**One view for each viewer**
+
+- A view says how things stand now. The extractors make it of the context, and nothing is pushed onto a list. If the frontend is to show that something happened, such as a catch, keep it in the context for a while, with the time it happened at.
+- **The view is what a person and an agent choose from**, since there is no info: it holds everything they need, and nothing they may not see.
+- **Give whole numbers.** Positions in a view are sent many times a second, and long decimals take almost four times the room once compressed. Work in small units, such as thousandths of the field, or round in the extractor with `int(…)`.
+- Leave out what changes at every tick and is not drawn. A view equal to the one before it is not sent again. How much time has passed comes beside the view, so it need not be in it.
+- **What one viewer is shown in one second takes at most 150,000 bytes as JSON**, each actor, the audience and the revealed view by itself. That leaves a view that changes at every tick about 4,300 bytes, and allows a larger one now and then. A tick that would pass it ends the session in failure, and a start that does starts none. So a view that grows as the session goes on, such as a trail or a list of what was caught, is to have an end: keep the newest few.
+- `revealedView` gives the session with everything in it, which anyone may choose once the session is over, and nobody before. It is required, so an app that hides nothing gives its audience's view: the expression of `audienceView` again.
+
+**An agent chooses from a view**
+
+- It gives an action each time it is asked, which is several times a second and not at every tick. So where an actor may want to do nothing, **`Action` has a value that says so**, such as a step of 0. The format has no empty action.
+- It is given no time. If it is to know how much is left, the view says it.
+
+**The frontend draws the newest view**
+
+- Each `show` is drawn at once. To make a movement smooth, let what is drawn glide towards where the newest view has it, over about the time between two.
+- It sends an action whenever the person makes one, also many times a second. Of those sent within one tick, the last is taken.
+- The time left is `sessionMilliseconds - elapsedMilliseconds`, of the newest `show`.
 
 ## What an app should be
 

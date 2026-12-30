@@ -4,42 +4,16 @@
  * uses it, to see that it is TypeScript and that it refuses what it should.
  */
 import { Effect } from 'effect';
-import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import { exampleApp } from '../../schema/async/test/making.ts';
 import { refusalOf } from '../../schema/sync/test/making.ts';
 import { objectOf } from '../../test/schema_json.ts';
 import { bytesOf, changedApp, jsonBytesOf, pickUp, validApp } from '../../test/test_app.ts';
 import { MESSAGES_VERSION, readFrontendTypes } from '../frontend_types.ts';
+import { diagnosticsOf } from './compiling.ts';
 
 /** Pick Up's file, generated from the small app the tests share. */
 const PICK_UP_TYPES = Effect.runSync(readFrontendTypes(validApp()));
-
-/** What TypeScript says of `files`, compiled together strictly; each by its name, as `/frontend/<name>`. */
-const diagnosticsOf = (files: Readonly<Record<string, string>>): ReadonlyArray<string> => {
-	const sources = new Map(Object.entries(files).map(([name, text]) => [`/frontend/${name}`, text]));
-	const options: ts.CompilerOptions = {
-		strict: true,
-		noEmit: true,
-		target: ts.ScriptTarget.ES2022,
-		module: ts.ModuleKind.ESNext,
-		moduleResolution: ts.ModuleResolutionKind.Bundler,
-		allowImportingTsExtensions: true,
-		lib: ['lib.es2022.d.ts'],
-		types: [],
-	};
-	const host = ts.createCompilerHost(options);
-	const getSourceFile = host.getSourceFile.bind(host);
-	host.getSourceFile = (name, version) => {
-		const text = sources.get(name);
-		return text === undefined ? getSourceFile(name, version) : ts.createSourceFile(name, text, version);
-	};
-	host.fileExists = (name) => sources.has(name) || ts.sys.fileExists(name);
-	host.directoryExists = (name) => name === '/frontend' || ts.sys.directoryExists(name);
-	host.realpath = (name) => name;
-	host.readFile = (name) => sources.get(name) ?? ts.sys.readFile(name);
-	const program = ts.createProgram([...sources.keys()], options, host);
-	return ts.getPreEmitDiagnostics(program).map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
-};
 
 /** Texts that would end a string or a comment of TypeScript where they are not written with care. */
 const HOSTILE_TEXTS = ["it's", 'say "yes"', 'a\\', 'two\nlines', 'two\r\nlines', 'a\u2028b\u2029c', '*/ export const x = 1; /*', '// `${x}`', '\ud800', ''];
@@ -62,6 +36,11 @@ const diagnosticsOfFrontend = (code: string, types = PICK_UP_TYPES): ReadonlyArr
 	diagnosticsOf({ 'messages.ts': types, 'frontend.ts': `import type { ConfigMessage, TomatonAction, Info, MessageToFrame, MessageToSite, ShowMessage, Strings, View } from './messages.ts';\n${code}` });
 
 describe('readFrontendTypes', () => {
+	it("writes the file of the app's type", () => {
+		const isSync = (text: string): boolean => text.includes("readonly type: 'shown'");
+		expect([PICK_UP_TYPES, Effect.runSync(readFrontendTypes(exampleApp()))].map(isSync)).toEqual([true, false]);
+	});
+
 	it("writes the app's view, its info, its action and its app strings", () => {
 		expect(PICK_UP_TYPES).toContain("export type View = {\n\treadonly currentActorIndex: number;\n\treadonly deckSize: number;\n\treadonly hands: ReadonlyArray<ReadonlyArray<{\n\t\treadonly rank: number;\n\t\treadonly suit: string;\n\t}>>;\n};");
 		expect(PICK_UP_TYPES).toContain('export type Info = {\n\treadonly isCurrentActor: boolean;\n\treadonly deckSize: number;\n\treadonly myScore: number;\n};');

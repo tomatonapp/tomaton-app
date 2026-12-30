@@ -1,8 +1,9 @@
 import type { TomatonDefinition } from '@tomatonapp/tomaton';
 import { Effect } from 'effect';
 import { expect, it } from 'vitest';
-import { AGENT_INPUT, checkInput, INIT_INPUT, MAIN_INPUT } from '../inputs.ts';
-import type { RequiredFields } from '../required_fields.ts';
+import { checkInput } from '../../../shared/checks/inputs.ts';
+import type { RequiredFields } from '../../../shared/checks/required_fields.ts';
+import { AGENT_INPUT, INIT_INPUT, MAIN_INPUT } from '../inputs.ts';
 import { addField, as, exampleDefinitions, type Files, refusalOf } from '../../test/making.ts';
 
 const file = 'schema/some.json';

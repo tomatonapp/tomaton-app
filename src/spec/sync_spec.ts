@@ -1,35 +1,7 @@
 /** The specs of the files of a sync app that hold a tomaton, for whoever writes one: JSON Schemas, made of the tomaton's own and of what the checks hold a file to. */
-import { type CelValueSchema, makeDefinitionSpec } from '@tomatonapp/tomaton';
 import { AGENT_EXTRACTORS, MAIN_EXTRACTORS } from '../schema/sync/checks/extractors.ts';
-import type { RequiredFields } from '../schema/sync/checks/required_fields.ts';
 import { AGENT_INPUT, INIT_INPUT, MAIN_INPUT } from '../schema/sync/checks/inputs.ts';
-
-type JsonSchema = Readonly<Record<string, unknown>>;
-
-/** The parts of the tomaton's own spec that these are made of. */
-interface DefinitionSpec {
-	readonly description: string;
-	readonly properties: Readonly<Record<'$defs' | 'context' | 'input' | 'functions' | 'states' | 'extractors', JsonSchema>>;
-	readonly $defs: JsonSchema;
-}
-
-/** The JSON Schema of an object with each required field under its name, none left out and no other. */
-const makeExactSpec = ({ requiredFields, specOf }: { readonly requiredFields: RequiredFields; readonly specOf: (type: CelValueSchema) => JsonSchema }): JsonSchema => ({
-	type: 'object',
-	properties: Object.fromEntries(Object.entries(requiredFields).map(([name, type]) => [name, specOf(type)])),
-	required: Object.keys(requiredFields),
-	additionalProperties: false,
-});
-
-const makeInputSpec = ({ input, requiredFields }: { readonly input: JsonSchema; readonly requiredFields: RequiredFields }): JsonSchema =>
-	({ allOf: [input, { properties: { properties: makeExactSpec({ requiredFields, specOf: (type) => ({ const: type }) }) } }] });
-
-const makeExtractorsSpec = ({ extractors, requiredFields }: { readonly extractors: JsonSchema; readonly requiredFields: RequiredFields }): JsonSchema =>
-	({ allOf: [extractors, makeExactSpec({ requiredFields, specOf: (type) => ({ properties: { returns: { const: type } } }) })] });
-
-/** What a JSON Schema of one file cannot say, and the checks alone hold: of every file, and of the two that share a context. */
-const FUNCTIONS_IN_WORDS = 'The functions `random(int, int)`, `shuffle(list)` and `sum(list of int)` are there for every app, and a file declares none. The `scope` of a `path`, a `next` or an extractor lists neither `random` nor `shuffle`.';
-const CONTEXT_IN_WORDS = '`context` is the same in `schema/init.json` and `schema/main.json`, and so is every object of `$defs` that both have. `schema/initial-context.json` fits it.';
+import { CONTEXT_IN_WORDS, FUNCTIONS_IN_WORDS, type JsonSchema, makeSpecWithExtractors, makeSpecWithoutExtractors } from './tomaton_spec.ts';
 
 const INIT_IN_WORDS = [
 	'`schema/init.json` of a sync app: the tomaton that is run once, to prepare a session. `actors` is the index of every actor, `[0, 1, ..., n - 1]`.',
@@ -52,42 +24,8 @@ const AGENT_IN_WORDS = [
 	'Every object of `$defs` that `schema/main.json` has too is the same in both, so `Action` and `Info` are. `context` is the agent\'s own, and is kept from one info to the next. `initial-context.json`, beside the file, fits it.',
 ];
 
-const makeSpec = ({ title, inWords, properties, spec: { description, $defs: { FunctionSignature: _, FunctionValueSchema: __, ...$defs } } }: {
-	readonly title: string;
-	readonly inWords: ReadonlyArray<string>;
-	readonly properties: JsonSchema;
-	readonly spec: DefinitionSpec;
-}): JsonSchema => ({
-	$schema: 'https://json-schema.org/draft/2020-12/schema',
-	title,
-	description: [...inWords, '', 'What holds for every tomaton:', description].join('\n'),
-	type: 'object',
-	properties,
-	required: Object.keys(properties),
-	additionalProperties: false,
-	$defs,
-});
-
-const readDefinitionSpec = (): DefinitionSpec => makeDefinitionSpec() as unknown as DefinitionSpec;
-
 /** The JSON Schema of `schema/init.json`. */
-export const makeSyncInitSpec = (): JsonSchema => {
-	const spec = readDefinitionSpec();
-	const { $defs, context, input, states } = spec.properties;
-	return makeSpec({ title: 'Sync app: init.json', inWords: INIT_IN_WORDS, properties: { $defs, context, input: makeInputSpec({ input, requiredFields: INIT_INPUT }), states }, spec });
-};
-
-const makeSpecWithExtractors = ({ title, inWords, requiredInput, requiredExtractors }: {
-	readonly title: string;
-	readonly inWords: ReadonlyArray<string>;
-	readonly requiredInput: RequiredFields;
-	readonly requiredExtractors: RequiredFields;
-}): JsonSchema => {
-	const spec = readDefinitionSpec();
-	const { $defs, context, input, states, extractors } = spec.properties;
-	const properties = { $defs, context, input: makeInputSpec({ input, requiredFields: requiredInput }), states, extractors: makeExtractorsSpec({ extractors, requiredFields: requiredExtractors }) };
-	return makeSpec({ title, inWords, properties, spec });
-};
+export const makeSyncInitSpec = (): JsonSchema => makeSpecWithoutExtractors({ title: 'Sync app: init.json', inWords: INIT_IN_WORDS, requiredInput: INIT_INPUT });
 
 /** The JSON Schema of `schema/main.json`. */
 export const makeSyncMainSpec = (): JsonSchema =>

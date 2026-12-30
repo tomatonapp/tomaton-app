@@ -3,8 +3,8 @@ import { type CelObject, extractEffect, proceedEffect, type Tomaton } from '@tom
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { validateApp } from '../validate_app.ts';
-import { makeSyncTomaton } from '../schema/sync/make_sync_tomaton.ts';
-import { seedRandom } from '../schema/sync/functions/random.ts';
+import { makeSyncTomaton } from '../schema/shared/make_sync_tomaton.ts';
+import { seedRandom } from '../schema/shared/functions/random.ts';
 import { allAtOnce, bytesOf, changedApp, guess, nameNumber, ownNumber, PASS, pickUp, take, type TestApp, validApp, wholeAppOf } from './test_app.ts';
 
 const APPS = { pickUp, allAtOnce, ownNumber };

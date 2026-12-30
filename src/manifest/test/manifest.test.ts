@@ -1,5 +1,6 @@
 import { Effect, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
+import { EXAMPLE_MANIFEST as ASYNC_MANIFEST } from '../../schema/async/test/making.ts';
 import { bytesOf } from '../../schema/sync/test/making.ts';
 import { changedApp, jsonBytesOf, MANIFEST, refusalOrNone } from '../../test/making.ts';
 import { localeDirectoryFilePattern, localeDirectoryNamesOf, localesOf, MANIFEST_FILE, Manifest, readManifest } from '../manifest.ts';
@@ -8,6 +9,7 @@ import { APP_LIMITS } from '../../app/limits.ts';
 const isManifest = Schema.is(Manifest);
 const decodesStrictly = (value: unknown): boolean => Schema.decodeUnknownExit(Manifest, { onExcessProperty: 'error' })(value)._tag === 'Success';
 const manifestWith = (changes: Readonly<Record<string, unknown>>) => ({ ...MANIFEST, ...changes });
+const asyncManifestWith = (changes: Readonly<Record<string, unknown>>) => ({ ...ASYNC_MANIFEST, ...changes });
 
 describe('Manifest', () => {
 	it('takes the version, the type, how many actors take part, how many agents there are, each locale with its directory, and the default locale directory', () => {
@@ -18,7 +20,8 @@ describe('Manifest', () => {
 
 	it.each([
 		['another version', manifestWith({ schemaVersion: 1 })],
-		['another type', manifestWith({ type: 'async' })],
+		['another type', manifestWith({ type: 'other' })],
+		['a length of a session, which only an async app has', manifestWith({ sessionSeconds: { min: 10, max: 20 } })],
 		['no type', manifestWith({ type: undefined })],
 		['no actor', manifestWith({ actors: { min: 0, max: 5 } })],
 		['more than 100 actors', manifestWith({ actors: { min: 2, max: 101 } })],
@@ -43,6 +46,23 @@ describe('Manifest', () => {
 		expect(decodesStrictly(value)).toBe(false);
 	});
 
+	it('takes, of an async app, how long a session may last too, and the same seconds twice', () => {
+		expect(decodesStrictly(ASYNC_MANIFEST)).toBe(true);
+		expect(decodesStrictly(asyncManifestWith({ actors: { min: 1, max: 10 }, sessionSeconds: { min: 10, max: 120 } }))).toBe(true);
+		expect(decodesStrictly(asyncManifestWith({ sessionSeconds: { min: 30, max: 30 } }))).toBe(true);
+	});
+
+	it.each([
+		['no length of a session', { sessionSeconds: undefined }],
+		['a session of less than 10 seconds', { sessionSeconds: { min: 9, max: 20 } }],
+		['a session of more than 120 seconds', { sessionSeconds: { min: 10, max: 121 } }],
+		['seconds that are not whole', { sessionSeconds: { min: 10.5, max: 20 } }],
+		['no longest session', { sessionSeconds: { min: 10 } }],
+		['more than 10 actors', { actors: { min: 1, max: 11 } }],
+	])('refuses an async app with %s', (_, changes) => {
+		expect(decodesStrictly(asyncManifestWith(changes))).toBe(false);
+	});
+
 	it(`takes at most ${APP_LIMITS.manifest.maxLocales} locales`, () => {
 		const localesOfCount = (count: number) => Object.fromEntries(Array.from({ length: count }, (_, index) => [`${String.fromCharCode(97 + Math.floor(index / 26))}${String.fromCharCode(97 + (index % 26))}-US`, 'en']));
 		expect(decodesStrictly(manifestWith({ localeDirectories: localesOfCount(APP_LIMITS.manifest.maxLocales) }))).toBe(true);
@@ -54,9 +74,11 @@ describe('Manifest', () => {
 		expect(decodesStrictly(manifestWith({ name: 'Stones' }))).toBe(false);
 	});
 
-	it('describes every key, for the spec', () => {
-		for (const [key, field] of Object.entries(Manifest.fields)) {
-			expect(field.ast.context?.annotations?.description, key).toBeTruthy();
+	it('describes every key of each type, for the spec', () => {
+		for (const { fields } of Manifest.members) {
+			for (const [key, field] of Object.entries(fields)) {
+				expect(field.ast.context?.annotations?.description, key).toBeTruthy();
+			}
 		}
 	});
 });
@@ -98,18 +120,46 @@ describe('readManifest', () => {
 	});
 
 	it('fails with everything wrong with it, each where it is', () => {
-		const files = changedApp({ [MANIFEST_FILE]: jsonBytesOf({ schemaVersion: 2, type: 'async', actors: { min: 0, max: 5 }, agentCount: 0, localeDirectories: { en: 'en', 'ja-JP': 'JA' }, defaultLocaleDirectory: 'images', name: 'Stones' }) });
+		const files = changedApp({ [MANIFEST_FILE]: jsonBytesOf({ schemaVersion: 2, type: 'sync', actors: { min: 0, max: 5 }, agentCount: 0, localeDirectories: { en: 'en', 'ja-JP': 'JA' }, defaultLocaleDirectory: 'images', name: 'Stones' }) });
 		expect(refusalOrNone(readManifest(files))).toEqual({
 			file: MANIFEST_FILE,
 			mistakes: [
 				{ path: 'name', message: 'Expected no excess property' },
-				{ path: 'type', message: 'must be "sync": "async" is not there yet' },
 				{ path: 'actors.min', message: 'must be a whole number from 1 to 100' },
 				{ path: 'agentCount', message: 'must be a whole number from 1 to 100' },
 				{ path: 'localeDirectories.ja-JP', message: 'must be the name of a locale directory: lowercase letters, digits and -, and not images or agent-icons' },
 				{ path: 'defaultLocaleDirectory', message: 'must be the name of a locale directory: lowercase letters, digits and -, and not images or agent-icons' },
 			],
 		});
+	});
+
+	it('reads that of an async app, whose type says that it has the length of a session', () => {
+		const manifest = Effect.runSync(readManifest(changedApp({ [MANIFEST_FILE]: jsonBytesOf(ASYNC_MANIFEST) })));
+		expect(manifest).toEqual(ASYNC_MANIFEST);
+		expect(manifest.type === 'async' && manifest.sessionSeconds).toEqual({ min: 10, max: 60 });
+	});
+
+	it.each([{ type: 'other' }, { type: undefined }, { type: 5 }])('tells the type $type alone, and names the two there are, since the type says which keys there are', ({ type }) => {
+		const files = changedApp({ [MANIFEST_FILE]: jsonBytesOf(manifestWith({ type, agentCount: 0, name: 'Stones' })) });
+		expect(refusalOrNone(readManifest(files))).toEqual({ file: MANIFEST_FILE, mistakes: [{ path: 'type', message: 'must be "sync" or "async"' }] });
+	});
+
+	it.each<readonly [string, Readonly<Record<string, unknown>>, ReadonlyArray<{ readonly path: string; readonly message: string }>]>([
+		['no length of a session', { sessionSeconds: undefined }, [{ path: 'sessionSeconds', message: 'Missing key' }]],
+		['a length outside the limits', { sessionSeconds: { min: 9, max: 121 } }, [
+			{ path: 'sessionSeconds.min', message: 'must be a whole number of seconds from 10 to 120' },
+			{ path: 'sessionSeconds.max', message: 'must be a whole number of seconds from 10 to 120' },
+		]],
+		['a shortest session longer than the longest', { sessionSeconds: { min: 30, max: 20 } }, [{ path: 'sessionSeconds', message: '"min" must not be greater than "max"' }]],
+		['fewer actors at most than at least', { actors: { min: 3, max: 2 } }, [{ path: 'actors', message: '"min" must not be greater than "max"' }]],
+		['11 actors', { actors: { min: 2, max: 11 } }, [{ path: 'actors.max', message: 'must be a whole number from 1 to 10' }]],
+	])('refuses an async app with %s, and says where', (_, changes, mistakes) => {
+		expect(refusalOrNone(readManifest(changedApp({ [MANIFEST_FILE]: jsonBytesOf(asyncManifestWith(changes)) })))).toEqual({ file: MANIFEST_FILE, mistakes });
+	});
+
+	it('refuses the length of a session in a sync app', () => {
+		const files = changedApp({ [MANIFEST_FILE]: jsonBytesOf(manifestWith({ sessionSeconds: { min: 10, max: 20 } })) });
+		expect(refusalOrNone(readManifest(files))?.mistakes).toEqual([{ path: 'sessionSeconds', message: 'Expected no excess property' }]);
 	});
 
 	it.each([1, 3])('tells a manifest of version %j that its app has to be converted, and none of its other mistakes', (schemaVersion) => {

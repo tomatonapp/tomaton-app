@@ -178,6 +178,28 @@ describe('what the entries load', () => {
 	});
 });
 
+describe('the three parts of schema/', () => {
+	/** The source files of `schema/<part>/` that import, by a relative path, from a folder of `schema/` that is none of `allowed`. */
+	const filesImportingFromOthers = ({ part, allowed }: { readonly part: string; readonly allowed: ReadonlyArray<string> }): ReadonlyArray<string> => {
+		const schema = join(SOURCES, 'schema') + sep;
+		const partsImportedBy = (file: string): ReadonlyArray<string> =>
+			importsOf(join(SOURCES, file))
+				.filter((imported) => imported.startsWith('.'))
+				.map((imported) => join(dirname(join(SOURCES, file)), imported))
+				.filter((imported) => imported.startsWith(schema))
+				.map((imported) => imported.slice(schema.length).split(sep)[0] ?? '');
+		const files = sourceFiles.filter((file) => file.startsWith(join('schema', part) + sep) && !file.split(sep).includes('test'));
+		expect(files.length).toBeGreaterThan(5);
+		return files.filter((file) => partsImportedBy(file).some((imported) => !allowed.includes(imported)));
+	};
+
+	it('import nothing of `sync/` or `async/` in `shared/`, and nothing of each other in those two', () => {
+		expect(filesImportingFromOthers({ part: 'shared', allowed: ['shared'] })).toEqual([]);
+		expect(filesImportingFromOthers({ part: 'sync', allowed: ['shared', 'sync'] })).toEqual([]);
+		expect(filesImportingFromOthers({ part: 'async', allowed: ['shared', 'async'] })).toEqual([]);
+	});
+});
+
 describe('the other packages', () => {
 	it('are the tomaton alone: no file imports another of `@tomatonapp`, nor a file outside the package, and package.json names no other', () => {
 		const isOfAnotherPackage = ({ file, imported }: { readonly file: string; readonly imported: string }): boolean =>

@@ -19,8 +19,14 @@ export const APP_LIMITS = {
 	},
 	/** `manifest.json`. */
 	manifest: {
-		/** The most actors a session of the app may have. */
+		/** The most actors a session of a sync app may have. */
 		maxActors: 100,
+		/** The most actors a session of an async app may have, fewer since each is shown a view of their own at every tick. */
+		maxAsyncActors: 10,
+		/** The fewest seconds `sessionSeconds` of an async app may say. */
+		minSessionSeconds: 10,
+		/** The most seconds `sessionSeconds` of an async app may say. */
+		maxSessionSeconds: 120,
 		/** The most agents an app may have. */
 		maxAgents: 100,
 		/** The most locales `localeDirectories` may map. */

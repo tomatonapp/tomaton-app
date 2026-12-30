@@ -7,7 +7,7 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { Data, Effect } from 'effect';
-import { MAIN_FILE } from '../schema/sync/files/file_paths.ts';
+import { MAIN_FILE } from '../schema/shared/files/file_paths.ts';
 
 /**
  * Where the apps are found by name, in the folder a command runs in, which

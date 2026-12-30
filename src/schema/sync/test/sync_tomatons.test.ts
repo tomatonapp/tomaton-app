@@ -1,8 +1,8 @@
 import { type CelObject, extract, implementationsOf, makeTomaton, proceed } from '@tomatonapp/tomaton';
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { makeSyncFunctions } from '../functions/functions.ts';
-import { seedRandom } from '../functions/random.ts';
+import { makeSyncFunctions } from '../../shared/functions/functions.ts';
+import { seedRandom } from '../../shared/functions/random.ts';
 import { checkInit, checkMain, readMain } from '../sync_tomatons.ts';
 import { addField, as, exampleDefinitions, exampleFiles, type Files, refusalOf } from './making.ts';
 

@@ -4,7 +4,7 @@ A tomaton is an automaton that several actors act on: given an action, it change
 
 ## The packages
 
-Each package is a repository of its own, named as the package. A path that starts with a package's name (`session-service/src/session/`) is in that package's repository.
+Each package is a repository of its own, named as the package. A path that starts with a package's name (`session-service/src/sync/session/`) is in that package's repository.
 
 | Package | Repository | Holds |
 |---|---|---|

@@ -1,0 +1,31 @@
+{
+  "$defs": {},
+  "context": {
+    "type": "object",
+    "properties": {
+      "places": { "type": "array", "items": { "type": "integer" } },
+      "lantern": { "type": "integer" },
+      "jumpsAt": { "type": "integer", "description": "The time at which the lantern jumps next, in milliseconds, which nobody is told" },
+      "scores": { "type": "array", "items": { "type": "integer" } }
+    },
+    "required": ["places", "lantern", "jumpsAt", "scores"],
+    "additionalProperties": false
+  },
+  "input": {
+    "type": "object",
+    "properties": { "actors": { "type": "array", "items": { "type": "integer" } }, "sessionMilliseconds": { "type": "integer" } },
+    "required": ["actors", "sessionMilliseconds"],
+    "additionalProperties": false
+  },
+  "states": {
+    "start": {
+      "assigns": [
+        { "path": { "expression": "ctx.places", "scope": ["ctx"] }, "value": { "expression": "actors.map(a, a % 10)", "scope": ["actors"] } },
+        { "path": { "expression": "ctx.scores", "scope": ["ctx"] }, "value": { "expression": "actors.map(a, 0)", "scope": ["actors"] } },
+        { "path": { "expression": "ctx.lantern", "scope": ["ctx"] }, "value": { "expression": "random(0, 9)", "scope": ["random"] } },
+        { "path": { "expression": "ctx.jumpsAt", "scope": ["ctx"] }, "value": { "expression": "random(0, sessionMilliseconds / 5)", "scope": ["random", "sessionMilliseconds"] } }
+      ],
+      "next": { "expression": "to.final", "scope": ["to"] }
+    }
+  }
+}
