@@ -1,0 +1,13 @@
+{
+  "$defs": {
+    "Config": { "type": "object", "properties": {}, "required": [], "additionalProperties": false }
+  },
+  "context": { "type": "object", "properties": { "step": { "type": "integer" } }, "required": ["step"], "additionalProperties": false },
+  "input": {
+    "type": "object",
+    "properties": { "actors": { "type": "array", "items": { "type": "integer" } }, "actorIndex": { "type": "integer" }, "config": { "$ref": "#/$defs/Config" } },
+    "required": ["actors", "actorIndex", "config"],
+    "additionalProperties": false
+  },
+  "states": { "start": { "assigns": [], "next": { "expression": "to.final", "scope": ["to"] } } }
+}

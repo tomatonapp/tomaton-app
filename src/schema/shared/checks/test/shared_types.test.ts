@@ -1,9 +1,16 @@
 import { Effect } from 'effect';
 import { expect, it } from 'vitest';
 import { checkSharedContext, checkSharedObjects } from '../shared_types.ts';
-import { addField, AGENT_FILE, as, exampleDefinitions, type Files, refusalOf } from '../../../sync/test/making.ts';
+import { addField, AGENT_FILE, AGENT_INIT_FILE, as, exampleDefinitions, type Files, refusalOf } from '../../../sync/test/making.ts';
 
-const checkInit = (change?: (files: Files) => void) => checkSharedContext(exampleDefinitions(change));
+const checkInit = (change?: (files: Files) => void) => {
+	const { init, main } = exampleDefinitions(change);
+	return checkSharedContext({ file: 'schema/init.json', definition: init, heldTo: { file: 'schema/main.json', definition: main } });
+};
+const checkAgentInit = (change?: (files: Files) => void) => {
+	const { agentInit, agent } = exampleDefinitions(change);
+	return checkSharedContext({ file: AGENT_INIT_FILE, definition: agentInit, heldTo: { file: AGENT_FILE, definition: agent } });
+};
 const checkAgent = (change?: (files: Files) => void) => {
 	const { agent, main } = exampleDefinitions(change);
 	return checkSharedObjects({ file: AGENT_FILE, definition: agent, main });
@@ -70,6 +77,17 @@ it('counts the order of the fields, in which an object is built, and tells every
 	}))).toEqual({
 		file: 'schema/init.json',
 		mistakes: [{ path: 'context', message: NOT_WHAT_MAIN_HAS }, { path: '$defs.View', message: NOT_WHAT_MAIN_HAS }],
+	});
+});
+
+it("holds an agent's init.json to its agent.json", () => {
+	expect(Effect.runSync(checkAgentInit())).toBeUndefined();
+	expect(refusalOf(checkAgentInit(({ agentInit }) => {
+		addField({ object: agentInit.context, name: 'more', type: { type: 'integer' } });
+		agentInit.$defs.Info = agentInit.$defs.Config;
+	}))).toEqual({
+		file: AGENT_INIT_FILE,
+		mistakes: [{ path: 'context', message: `is not what ${AGENT_FILE} has` }, { path: '$defs.Info', message: `is not what ${AGENT_FILE} has` }],
 	});
 });
 

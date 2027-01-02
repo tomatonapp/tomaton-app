@@ -49,11 +49,11 @@ An app is a folder, as it is uploaded:
 
 | Key | It is |
 |---|---|
-| `schemaVersion` | the version of the app's form: 2. Of a manifest with another number this alone is told, since the app has to be converted first |
+| `schemaVersion` | the version of the app's form: 3. Of a manifest with another number this alone is told, since the app has to be converted first |
 | `type` | `"sync"` or `"async"` |
 | `actors` | how many actors a session may have, from `min` to `max`: whole numbers from 1 to 100 in a sync app, and from 1 to 10 in an async one, where each actor is shown a view of their own at every tick |
 | `sessionSeconds` | of an async app alone, which must have it: the shortest and the longest a session may last, `{ "min": 30, "max": 60 }`, in whole seconds from 10 to 120. The two may be the same. Whoever opens a session chooses its length between them |
-| `agentCount` | how many agents the app has, from 1 to 100. Each has its folder in `schema/agents/`, its icon and its name, by its number from 0, with none left out and no other |
+| `agentCount` | how many agents the app has, from 1 to 10. Each has its folder in `schema/agents/`, its icon and its name, by its number from 0, with none left out and no other |
 | `localeDirectories` | each locale the app has, mapped to the folder of `metadata/` that holds its words: `{ "en-US": "en", "en-GB": "en", "ja-JP": "ja" }`. A locale is a language and a region, and several may share a folder |
 | `defaultLocaleDirectory` | the locale directory shown to a person whose locale is not in the map. It is that of one of its locales |
 
@@ -64,7 +64,7 @@ An app is a folder, as it is uploaded:
 | `app-icon.png` | the app's icon, a square PNG |
 | `agent-icons/<n>.png` | the icon of each agent, a square PNG named by the agent's number |
 | `images/<name>.png` | a picture that a description shows, for every locale. Its name has `a-z`, `0-9` and `-` |
-| `<directory>/display-strings.json` | the app's title, `app`, and the name of each agent, `agents`, in the order of their numbers. The default locale directory has it, and is shown for one that has none |
+| `<directory>/display-strings.json` | the app's title, `app`, the name of each agent, `agents`, in the order of their numbers, and the names of what may be chosen for a session, `config` and `agentConfigs` (["What may be chosen for a session"](#what-may-be-chosen-for-a-session)). The default locale directory has it, and is shown for one that has none |
 | `<directory>/app-strings.json` | the app's own words, which its frontend shows: an object of texts, and of lists and objects of them. An app may have none; when a locale directory has it, the default one does too, and the two have the same shape |
 | `<directory>/description.md` | what explains the tomaton to people, in Markdown. Every locale directory has its own |
 
@@ -77,36 +77,83 @@ An app of either type has the same files. This is what they hold in a sync app:
 | File | It is | Its `input`, exactly | It gives |
 |---|---|---|---|
 | `schema/main.json` | the tomaton that is run for each action | `actors`, `actorIndex`, `action` | the new context |
-| `schema/init.json` | the tomaton that is run once, to prepare the session | `actors` | the prepared context |
+| `schema/init.json` | the tomaton that is run once, to prepare the session | `actors`, `config` | the prepared context |
 | `schema/initial-context.json` | the context the session starts from, plain JSON | | |
+| `schema/default-config.json` | the config until someone chooses, plain JSON | | |
 | `schema/agents/<n>/agent.json` | an agent, numbered from 0 | `actors`, `actorIndex`, `info` | `action`, by its one extractor |
+| `schema/agents/<n>/init.json` | the tomaton that is run once, to prepare an actor of that agent before it is asked anything | `actors`, `actorIndex`, `config` | the prepared context |
 | `schema/agents/<n>/initial-context.json` | the context that agent starts from, plain JSON | | |
+| `schema/agents/<n>/default-config.json` | that agent's config until someone chooses, plain JSON | | |
 
-A tomaton is written as its definition, without `functions`: those are the same for every app, and are put in here. `main.json` has seven extractors, and `init.json` has no `extractors`, since nobody reads anything between the two.
+A tomaton is written as its definition, without `functions`: those are the same for every app, and are put in here. `main.json` has seven extractors, and an `init.json`, the app's or an agent's, has no `extractors`, since nobody reads anything before the tomaton it prepares the context for is run.
 
-**`main.json` is the source of truth.** `init.json` and each agent are whole tomatons, so each declares the types it uses, and a type it shares with `main.json` is as `main.json` has it. One that differs is a mistake of the other file.
+**`main.json` is the source of truth.** `init.json` and each agent are whole tomatons, so each declares the types it uses, and a type it shares with `main.json` is as `main.json` has it. One that differs is a mistake of the other file. An agent's `init.json` is held to its `agent.json` in the same way, since one context goes through both.
 
-### `Action`, `Info` and `View`
+### `Action`, `Info`, `View` and `Config`
 
-Three objects of `$defs` have the same name in every sync app, so that an app and its agents speak of one thing by one name. Their fields are the author's, and every other object has the name its author gives it.
+Four objects of `$defs` have the same name in every sync app, so that an app and its agents speak of one thing by one name. Their fields are the author's, and every other object has the name its author gives it.
 
 | Object | Where it is held |
 |---|---|
 | `Action` | the input `action` of `main.json`; what an agent's extractor `action` returns |
 | `Info` | what the extractor `info` of `main.json` returns; the input `info` of an agent |
 | `View` | what the extractors `views`, `audienceViews` and `revealedViews` of `main.json` return lists of |
+| `Config` | the input `config` of `init.json`, and of an agent's own `init.json`. Each is declared for itself, and the two share nothing but the name |
 
 When the info and the view have the same fields, both are declared.
 
+### What may be chosen for a session
+
+An app says what whoever opens a session may choose for it, such as one of several ways its rules go, and an agent what may be chosen for an actor that it acts for. The declaration is the type `Config` of its `init.json`. A form is drawn from it, by the site and by the devkit and never by the app, and **`init.json` alone is given what was chosen**, as its input `config`: it copies what the rules need into the context, where `main.json` and its extractors read it.
+
+```json
+"Config": {
+  "type": "object",
+  "properties": {
+    "pile": { "type": "string", "enum": ["small", "large"] },
+    "mayPass": { "type": "boolean" },
+    "most": { "type": "integer", "minimum": 1, "maximum": 5 }
+  },
+  "required": ["pile", "mayPass", "most"],
+  "additionalProperties": false
+}
+```
+
+- **A field is one of three kinds**, which is what a form can show: a `boolean`; an `integer` with a `minimum` and a `maximum`; or a `string` with an `enum`, a choice of one of its values, each a word of `a-z`, `0-9` and `-`, of at most 100 characters.
+- A `Config` has at most 10 fields, each with a name of at most 100 characters, and an `enum` of it at most 20 values. The form shows the fields in the order of `required`.
+- **Every app and every agent has one**, with no fields where there is nothing to choose, so that none is a case apart. The `init.json` of an agent with nothing to choose may change nothing, as in the example.
+- **`default-config.json`**, beside the `init.json`, fits its `Config`: what the form begins at, and what is taken when nobody chose. It is `{}` for one with no fields. It is a file and not a `default` in the type, since a type is the same wherever it is written, and a default would do nothing on a field of a context.
+- **Two actors of one agent may be given different configs.** An agent is not given the config of the app: what it needs of it, it learns from its info, as a person does.
+
+**Its words are display strings**, since the site shows the form. `config` names exactly the fields of the app's `Config`, each with its `name` and, for a choice, the name of each of its `values`. `agentConfigs` is a list of the same for each agent, in the order of their numbers. Either has `{}` where there are no fields:
+
+```json
+"config": {
+  "pile": { "name": "The pile", "values": { "small": "Small", "large": "Large" } },
+  "mayPass": { "name": "An actor may pass" },
+  "most": { "name": "Stones at most" }
+},
+"agentConfigs": [{ "depth": { "name": "Looks ahead" } }, {}]
+```
+
+What the field means for the rules is the description's to say.
+
+Two functions are for whoever draws the form and opens the session, the same for the app's `init.json` and an agent's, of an app that was validated. A caller with an `init.json` writes `validateConfig({ fields: configFieldsOf(init), config })`:
+
+| Function | It gives |
+|---|---|
+| `configFieldsOf(init)` | the fields of the `Config` of `init`, the JSON of an `init.json`, in the order of the form, each a `ConfigField`: its `name`, and its `kind`, `boolean`, `integer` with its `minimum` and `maximum`, or `string` with its `values` |
+| `validateConfig({ fields, config })` | the same `config`, with the type `Config` it was found to have. It fails with an `InvalidConfig`, whose `mistakes` each have the field's name as their `path`, for a field missing, one too many, or a value its field does not take |
+
 ### An example
 
-Actors take 1 to 3 stones, and whoever takes the last has the best score. An action that is not allowed takes no stone, and the next actor is active.
+Actors take 1 to 3 stones, and whoever takes the last has the best score. Whoever opens a session chooses a small pile or a large one. An action that is not allowed takes no stone, and the next actor is active.
 
 `manifest.json`:
 
 ```json
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "type": "sync",
   "actors": { "min": 2, "max": 5 },
   "agentCount": 1,
@@ -194,6 +241,12 @@ Actors take 1 to 3 stones, and whoever takes the last has the best score. An act
 ```json
 {
   "$defs": {
+    "Config": {
+      "type": "object",
+      "properties": { "pile": { "type": "string", "enum": ["small", "large"] } },
+      "required": ["pile"],
+      "additionalProperties": false
+    },
     "View": {
       "type": "object",
       "properties": { "stones": { "type": "integer" }, "current": { "type": "integer" } },
@@ -213,11 +266,16 @@ Actors take 1 to 3 stones, and whoever takes the last has the best score. An act
     "required": ["stones", "current", "scores", "isOver", "views"],
     "additionalProperties": false
   },
-  "input": { "type": "object", "properties": { "actors": { "type": "array", "items": { "type": "integer" } } }, "required": ["actors"], "additionalProperties": false },
+  "input": {
+    "type": "object",
+    "properties": { "actors": { "type": "array", "items": { "type": "integer" } }, "config": { "$ref": "#/$defs/Config" } },
+    "required": ["actors", "config"],
+    "additionalProperties": false
+  },
   "states": {
     "start": {
       "assigns": [
-        { "path": { "expression": "ctx.stones", "scope": ["ctx"] }, "value": { "expression": "random(10, 20)", "scope": ["random"] } },
+        { "path": { "expression": "ctx.stones", "scope": ["ctx"] }, "value": { "expression": "config.pile == \"small\" ? random(10, 20) : random(21, 40)", "scope": ["config", "random"] } },
         { "path": { "expression": "ctx.scores", "scope": ["ctx"] }, "value": { "expression": "actors.map(p, 0)", "scope": ["actors"] } },
         { "path": { "expression": "ctx.views", "scope": ["ctx"] }, "value": { "expression": "[View(ctx.stones, ctx.current)]", "scope": ["ctx", "View"] } }
       ],
@@ -231,6 +289,12 @@ Actors take 1 to 3 stones, and whoever takes the last has the best score. An act
 
 ```json
 { "stones": 0, "current": 0, "scores": [], "isOver": false, "views": [] }
+```
+
+`schema/default-config.json`:
+
+```json
+{ "pile": "small" }
 ```
 
 The agent leaves a multiple of 4 whenever it can:
@@ -269,16 +333,47 @@ The agent leaves a multiple of 4 whenever it can:
 }
 ```
 
+Nothing is chosen for it, so its `init.json` changes nothing:
+
+`schema/agents/0/init.json`:
+
+```json
+{
+  "$defs": {
+    "Config": { "type": "object", "properties": {}, "required": [], "additionalProperties": false }
+  },
+  "context": { "type": "object", "properties": { "count": { "type": "integer" } }, "required": ["count"], "additionalProperties": false },
+  "input": {
+    "type": "object",
+    "properties": { "actors": { "type": "array", "items": { "type": "integer" } }, "actorIndex": { "type": "integer" }, "config": { "$ref": "#/$defs/Config" } },
+    "required": ["actors", "actorIndex", "config"],
+    "additionalProperties": false
+  },
+  "states": { "start": { "assigns": [], "next": { "expression": "to.final", "scope": ["to"] } } }
+}
+```
+
 `schema/agents/0/initial-context.json`:
 
 ```json
 { "count": 0 }
 ```
 
+`schema/agents/0/default-config.json`:
+
+```json
+{}
+```
+
 `metadata/en/display-strings.json`:
 
 ```json
-{ "app": "Stones", "agents": ["Leaves a multiple of 4"] }
+{
+  "app": "Stones",
+  "agents": ["Leaves a multiple of 4"],
+  "config": { "pile": { "name": "The pile", "values": { "small": "Small", "large": "Large" } } },
+  "agentConfigs": [{}]
+}
 ```
 
 `metadata/en/description.md`:
@@ -286,7 +381,7 @@ The agent leaves a multiple of 4 whenever it can:
 ```markdown
 # Stones
 
-Take 1 to 3 stones from the pile. Whoever takes the last has the best score.
+Take 1 to 3 stones from the pile. Whoever takes the last has the best score. A small pile has 10 to 20 stones, and a large one 21 to 40.
 
 An action of any other count, or of more stones than there are, takes none, and the next actor is active.
 ```
@@ -295,7 +390,7 @@ Beside these it has its two icons, `metadata/app-icon.png` and `metadata/agent-i
 
 ### The JSON Schemas
 
-For an editor or an AI that writes a file, `spec/` has the JSON Schema of each that has a fixed form: [`manifest.schema.json`](spec/manifest.schema.json), [`display-strings.schema.json`](spec/display-strings.schema.json), [`sync-main.schema.json`](spec/sync-main.schema.json), [`sync-init.schema.json`](spec/sync-init.schema.json) and [`sync-agent.schema.json`](spec/sync-agent.schema.json), and for an async app [`async-main.schema.json`](spec/async-main.schema.json), [`async-init.schema.json`](spec/async-init.schema.json) and [`async-agent.schema.json`](spec/async-agent.schema.json). An initial context has none, since its form is the `context` of its tomaton, and nor have the app strings, whose form is the app's own.
+For an editor or an AI that writes a file, `spec/` has the JSON Schema of each that has a fixed form: [`manifest.schema.json`](spec/manifest.schema.json), [`display-strings.schema.json`](spec/display-strings.schema.json), [`sync-main.schema.json`](spec/sync-main.schema.json), [`sync-init.schema.json`](spec/sync-init.schema.json) and [`sync-agent.schema.json`](spec/sync-agent.schema.json), for an async app [`async-main.schema.json`](spec/async-main.schema.json), [`async-init.schema.json`](spec/async-init.schema.json) and [`async-agent.schema.json`](spec/async-agent.schema.json), and for an agent's `init.json` in either [`agent-init.schema.json`](spec/agent-init.schema.json). An initial context has none, since its form is the `context` of its tomaton, nor has a `default-config.json`, whose form is the `Config` of its `init.json`, and nor have the app strings, whose form is the app's own.
 
 ## Checking an app
 
@@ -335,14 +430,14 @@ These read the files of an app that was validated, and check only what they read
 | `readManifest(files)` | the manifest |
 | `readLocaleDirectories({ files, manifest })` | by the name of each locale directory, the default first, its `displayStrings`, its `appStrings` and its `description`. One that has no display strings or app strings of its own has the default's, and an app with no app strings has `{}` |
 
-Where a file is comes from the package too: `MANIFEST_FILE`, `MAIN_FILE`, `INIT_FILE`, `INITIAL_CONTEXT_FILE`, `agentFilesOf(number)`, `APP_ICON_FILE`, `agentIconFileOf(number)`, `displayStringsFileOf(directory)`, `appStringsFileOf(directory)` and `descriptionFileOf(directory)`. `PICTURE_FILE` is the pattern of a picture's path. `Manifest` and `DisplayStrings` are the forms of the two files, for one that was kept elsewhere and is read back.
+Where a file is comes from the package too: `MANIFEST_FILE`, `MAIN_FILE`, `INIT_FILE`, `INITIAL_CONTEXT_FILE`, `DEFAULT_CONFIG_FILE`, `agentFilesOf(number)`, which has an agent's four (`agent`, `init`, `initialContext` and `defaultConfig`), `APP_ICON_FILE`, `agentIconFileOf(number)`, `displayStringsFileOf(directory)`, `appStringsFileOf(directory)` and `descriptionFileOf(directory)`. `PICTURE_FILE` is the pattern of a picture's path. `Manifest` and `DisplayStrings` are the forms of the two files, for one that was kept elsewhere and is read back.
 
 ## What is held
 
 The checks are made in this order, and stop at the first file found wrong.
 
 1. **The whole folder**: it has at most 256 files, which take at most 10 MB together, and each is `manifest.json` or in `schema/`, `metadata/` or `frontend/`.
-2. **`manifest.json`** is as above, with at most 100 agents and 64 locales.
+2. **`manifest.json`** is as above, with at most 10 agents and 64 locales.
 3. **`schema/`**, by the `type` of the manifest, as below, and as ["An async app"](#an-async-app) says for one.
 4. **`metadata/`**, as below.
 5. **`frontend/`** has `script.js`, of at most 4 MB, and nothing else but `styles.css`. What they do is not checked: a frontend is untrusted, and is run in a sandboxed frame.
@@ -353,7 +448,7 @@ A file that is read as JSON takes at most 1 MB, and is in UTF-8.
 
 1. **Its files** are those above: one that has no place is a mistake, and so is an app without its icon.
 2. **The locale directories** are those the manifest names, with none left out and no other.
-3. **The words of each**, the default locale directory's first. The title and the names have 1 to 64 characters, and there is a name for each agent the manifest counts. The app strings take at most 64 KB, are at most 64 levels deep, and have the keys, and lists as long, as the default's. A description takes at most 64 KB, and shows only pictures the app has.
+3. **The words of each**, the default locale directory's first. The title and the names have 1 to 64 characters, and there is a name for each agent the manifest counts, and for each field and each value of each `Config`. The app strings take at most 64 KB, are at most 64 levels deep, and have the keys, and lists as long, as the default's. A description takes at most 64 KB, and shows only pictures the app has.
 4. **The pictures** are at most 12, and a description shows each. Each is a PNG of at most 512 KB and 2000 pixels a side.
 5. **The app's icon** is a square PNG of at most 64 KB and 256 pixels a side.
 6. **The agents' icons** are one for each agent the manifest counts and no other, each a square PNG of at most 16 KB and 128 pixels a side.
@@ -362,18 +457,19 @@ A file that is read as JSON takes at most 1 MB, and is in UTF-8.
 
 1. **Its files** are those above: one that is missing is a mistake, and so is one that has no place. Its agents are as many as the manifest counts, numbered from 0, so one left out is a file that is missing, and one more has no place.
 2. **Each file** can be read as JSON.
-3. **`main.json`**, then **`init.json`**, then **`initial-context.json`**, then **each agent** and its initial context.
+3. **`main.json`**, then **`init.json`**, then **`initial-context.json`**, then **`default-config.json`**, then **each agent**: its `agent.json`, and then its other three in the same order.
 
 Of a tomaton, each check is made only when those before it found nothing wrong, and tells every mistake it finds:
 
 1. **It is at most 64 levels deep**, a list or an object in another being a level, and **its parts** are those above, and no other.
 2. **It is a tomaton**: `validateTomaton` takes it, with the signatures of the functions.
 3. **Its `input`** has exactly the fields of the table. `actors` is a list of int, the index of every actor: `[0, 1, ..., n - 1]`. It is no number, since CEL makes no list from one, and `actors.map(p, 0)` is a score for each. `actorIndex` is an int, and is put in by whoever runs the session, never by an agent or a person.
-4. **Its extractors** are exactly the seven in `main.json`, and `action` in an agent, with their types.
-5. **What it shares with `main.json` is the same.** An object of `$defs` that both have is, and in `init.json` the `context` too. The order of the fields counts, by `required`, since an object is built in it. An agent's context is its own.
+4. **The `Config`** of an `init.json` has only fields of the three kinds, and no more of them, nor longer names, nor more or longer values, than it may.
+5. **Its extractors** are exactly the seven in `main.json`, and `action` in an agent, with their types.
+6. **What it shares with `main.json` is the same**, and for an agent's `init.json`, with its `agent.json`. An object of `$defs` that both have is, and in an `init.json` the `context` too. The order of the fields counts, by `required`, since an object is built in it. An agent's context is its own.
 
    A `description` counts nowhere: a type is compared with that of `main.json`, or with the one an input or an extractor must have, without it.
-6. **No scope lists what draws where it may not**:
+7. **No scope lists what draws where it may not**:
 
    | Where | Must not list |
    |---|---|
@@ -381,7 +477,7 @@ Of a tomaton, each check is made only when those before it found nothing wrong, 
 
    Drawing changes the random state, and an extractor only reads. What else an extractor reads of its input is the app's to say, and no check holds it to anything.
 
-An initial context fits the `context` of its tomaton.
+An initial context fits the `context` of its tomaton, and a `default-config.json` the `Config` of the `init.json` beside it.
 
 What no check of a file can say is found when a session runs: that the views are emptied and a first one is pushed, that `views` has a list for each actor, that no list of views has more than 20, that `activeActors` names actors, and that `result` has a score for each.
 
@@ -399,7 +495,7 @@ They are the same in an app of either type.
 
 `makeSyncFunctions(source)` gives them, signature and code. `random` and `shuffle` draw from `source.state` and leave the next state there. **Whoever runs a tomaton sets `source.state` before each call, and reads it after one that succeeded**, so that a call that failed has drawn nothing that counts, and one made again draws the same.
 
-`makeSyncTomaton({ given, source })` makes the tomaton of `main.json`, of `init.json` or of an agent, of an app of either type, from the JSON as it is in the file, with these functions put in. It checks nothing itself: the app was validated.
+`makeSyncTomaton({ given, source })` makes the tomaton of `main.json`, of `init.json` or of either file of an agent, of an app of either type, from the JSON as it is in the file, with these functions put in. It checks nothing itself: the app was validated.
 
 ```ts
 import { proceedEffect } from '@tomatonapp/tomaton';
@@ -408,10 +504,10 @@ import { Effect } from 'effect';
 
 const source = { state: seedRandom([1, 2, 3, 4]) };
 
-// `init` and `initialContext` are the JSON of the files of an app that was validated.
+// `init` and `initialContext` are the JSON of the files of an app that was validated, and `config` what `validateConfig` gave.
 const prepare = Effect.gen(function* () {
   const tomaton = yield* makeSyncTomaton({ given: init, source });
-  const context = yield* proceedEffect({ tomaton, context: initialContext, input: { actors: [0, 1] } });
+  const context = yield* proceedEffect({ tomaton, context: initialContext, input: { actors: [0, 1], config } });
   return { context, random: source.state }; // kept together
 });
 ```
@@ -490,7 +586,8 @@ The context is sent to no one, so a step may hold a secret. A view of `views` or
 An agent keeps a context of its own from one info to the next, and no other sees it. Whoever runs the session gives it the info of the actor it acts for, and then reads its action.
 
 - **It builds its action whole**, best in the extractor: `Action(ctx.count)`. So it needs no action to start from.
-- **It has no init file.** What it must work out once, it does the first time it is given an info, by a field of its context that says whether it has.
+- **Its `init.json` is run once**, before it is given its first info, and what it leaves is the context `agent.json` begins at. There it copies what it needs of its `config`, and works out what it needs to only once. It draws as `agent.json` does, from the random state of the actor it acts for. It has the same context as `agent.json`, no extractors, and the same input in a sync app and an async one: it is given no info.
+- One whose `init.json` has nothing to do has a `start` with no assigns that goes `to.final`.
 - One with nothing to keep has a context with no fields, and `{}` as its initial context.
 
 ## An async app
@@ -503,14 +600,16 @@ This package checks one and writes its frontend's types.
 
 | File | Its `input`, exactly |
 |---|---|
-| `schema/init.json` | `actors`, `sessionMilliseconds` |
+| `schema/init.json` | `actors`, `sessionMilliseconds`, `config` |
 | `schema/main.json` | `actors`, `actions`, `elapsedMilliseconds`, `sessionMilliseconds` |
 | `schema/agents/<n>/agent.json` | `actors`, `actorIndex`, `view` |
+| `schema/agents/<n>/init.json` | `actors`, `actorIndex`, `config` |
 
 - **`actors`** is a list of int, the index of every actor, as in a sync app.
 - **`actions`** is a list of `ActorAction`: the actions of the tick, at most one of each actor, the last they sent since the tick before, in an order drawn for the tick. It is empty when nobody sent one. `main.json` is run once for each tick, with all of them, also when there are none.
 - **`elapsedMilliseconds`** is an int: how much of the session has passed at the tick, which is the tick's number, from 1, times 30. It is counted from the ticks and read from no clock, so the same seeds and actions give the same session.
 - **`sessionMilliseconds`** is an int: the length chosen for the session, its seconds times 1,000.
+- **`config`** is a `Config`: what else was chosen for the session, and for an agent's `init.json`, for the actor it acts for, as in a sync app.
 - **`view`** is a `View`: the one that the actor `actorIndex` was last shown. An agent is given nothing else of the session.
 
 **The last tick** is the first at which `elapsedMilliseconds >= sessionMilliseconds`, and the rules may tell it by that. The session is over after it, whatever `isOver` says. Since 30 does not divide every length, it may be up to 29 ms past the length.
@@ -528,7 +627,7 @@ An action with who sent it. Every async `main.json` declares it in `$defs`, exac
 }
 ```
 
-`Action` and `View` are the author's own, as in a sync app, and an `Action` names no actor.
+`Action`, `View` and `Config` are the author's own, as in a sync app, and an `Action` names no actor.
 
 ### Its extractors
 
@@ -609,10 +708,10 @@ Installed, the package's commands are programs (`bin`), which run what was built
 | App | Its session | Its agents |
 |---|---|---|
 | `pickUp` | one actor is active at a time, and takes cards from a deck that `init.json` shuffles | the first takes one card; the rules of the second fail |
-| `allAtOnce` | every actor is active in each scene | one |
+| `allAtOnce` | every actor is active in each scene. It has a config with a field of each kind: after how many scenes it is over, what a score starts at, and whether any number is added | one, whose config has one field, the greatest number it names |
 | `ownNumber` | each actor sees a number of their own, which the views and the infos of the others leave out | one |
 
-Each is the JSON of its `schema/`. `wholeAppOf(app)` gives the files of a whole app of it, with nothing that may be left out, and `validApp()` those of Pick Up with everything an app may have. `changedApp(changes)` gives the latter with files put in, or taken out by `undefined`. `take(count)`, `PASS`, `nameNumber` and `guess` make an action.
+Each is the JSON of its `schema/`, with its default config and the names of its config's fields, and the first and the last have nothing to choose. `nothingToChoose(context)` gives an agent the three files and names of one with nothing to choose. `wholeAppOf(app)` gives the files of a whole app of it, with nothing that may be left out, and `validApp()` those of Pick Up with everything an app may have. `changedApp(changes)` gives the latter with files put in, or taken out by `undefined`. `take(count)`, `PASS`, `nameNumber` and `guess` make an action.
 
 ## Working on this package
 
@@ -625,7 +724,9 @@ src/schema/shared/    the schema/ of an app of either type
   files/              which files it has, and reading them
   definition/         from the JSON of a file to a valid definition
   checks/             what a valid definition is held to, beyond the tomaton's own checks
+  config/             the fields of a Config, and whether what was chosen fits them
   functions/          random, shuffle and sum, which a session calls too
+  agent_init.ts       an agent's init.json, which an app of either type has alike
   make_sync_tomaton.ts  a tomaton to run, from the JSON of a file
 src/schema/sync/      what is a sync app's own: sync_schema.ts makes the checks in order, with sync_tomatons.ts and
                       sync_agent.ts, and checks/ has its inputs and its extractors

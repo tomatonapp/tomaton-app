@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "type": "sync",
   "actors": { "min": 2, "max": 5 },
   "agentCount": 1,

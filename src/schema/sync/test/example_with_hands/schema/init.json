@@ -1,5 +1,6 @@
 {
   "$defs": {
+    "Config": { "type": "object", "properties": {}, "required": [], "additionalProperties": false },
     "Step": {
       "type": "object",
       "properties": {
@@ -22,7 +23,12 @@
     "required": ["deck", "hands", "pile", "scores", "steps"],
     "additionalProperties": false
   },
-  "input": { "type": "object", "properties": { "actors": { "type": "array", "items": { "type": "integer" } } }, "required": ["actors"], "additionalProperties": false },
+  "input": {
+    "type": "object",
+    "properties": { "actors": { "type": "array", "items": { "type": "integer" } }, "config": { "$ref": "#/$defs/Config" } },
+    "required": ["actors", "config"],
+    "additionalProperties": false
+  },
   "states": {
     "start": {
       "assigns": [

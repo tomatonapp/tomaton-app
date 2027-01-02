@@ -38,7 +38,7 @@ it('says the file found wrong and each mistake with its place, checks every fold
 		stdout: 'valid: valid\n',
 		stderr: [
 			'no-init: invalid',
-			'schema/init.json: is missing: schema/ holds main.json, init.json, initial-context.json, and agents/<n>/ with agent.json and initial-context.json for the 1 agent the manifest counts, numbered 0',
+			'schema/init.json: is missing: schema/ holds main.json, init.json, initial-context.json, default-config.json, and agents/<n>/ with agent.json, init.json, initial-context.json and default-config.json for the 1 agent the manifest counts, numbered 0',
 			'no-parts: invalid',
 			'schema/agents/0/agent.json:',
 			'  states: Missing key',

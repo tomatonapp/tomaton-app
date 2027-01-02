@@ -26,7 +26,7 @@ it('takes the fields in any order', () => {
 	expect(Effect.runSync(checkInput({ file, requiredFields: MAIN_INPUT, definition }))).toBeUndefined();
 });
 
-it('holds the input of init.json to `actors`', () => {
+it('holds the input of init.json to `actors` and `config`', () => {
 	const { init } = exampleDefinitions(({ init: { input } }) => addField({ object: input, name: 'actorIndex', type: { type: 'integer' } }));
 	expect(refusalWith({ requiredFields: INIT_INPUT, definition: init })).toEqual({ file, mistakes: [{ path: 'input.properties.actorIndex', message: 'is not taken here' }] });
 });

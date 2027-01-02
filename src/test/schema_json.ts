@@ -49,8 +49,33 @@ export const mainOf = ({ $defs, context, states, extractors }: Declared & Rules 
 	extractors: Object.fromEntries(Object.entries(TYPES_OF_EXTRACTORS).map(([name, returns]) => [name, { ...extractors[name as keyof MainExpressions], returns }])),
 });
 
+/** The fields of a `Config`, by name, each with its type. */
+interface Choosable {
+	readonly config: Json;
+}
+
 /** The JSON of an `init.json`. */
-export const initOf = ({ $defs, context, states }: Declared & Rules): Draft => ({ $defs, context, input: objectOf({ actors: listOf(INT) }), states });
+export const initOf = ({ $defs, config, context, states }: Declared & Rules & Choosable): Draft => ({
+	$defs: { Config: objectOf(config), ...$defs },
+	context,
+	input: objectOf({ actors: listOf(INT), config: refTo('Config') }),
+	states,
+});
+
+/** The JSON of an agent's `init.json`. */
+export const agentInitOf = ({ $defs, config, context, states }: Declared & Rules & Choosable): Draft => ({
+	$defs: { Config: objectOf(config), ...$defs },
+	context,
+	input: objectOf({ actors: listOf(INT), actorIndex: INT, config: refTo('Config') }),
+	states,
+});
+
+/** What an agent with nothing to choose has beside its `agent.json`, whose context is `context`: an `init.json` that changes nothing, and no config. */
+export const nothingToChoose = (context: Json) => ({
+	init: agentInitOf({ $defs: {}, config: {}, context, states: { start: { assigns: [], next: as('to.final', 'to') } } }),
+	defaultConfig: {},
+	configNames: {},
+});
 
 /** The JSON of an `agent.json`, whose `action` is the expression of its one extractor. */
 export const agentOf = ({ $defs, context, states, action }: Declared & Rules & { readonly action: ReturnType<typeof as> }): Draft => ({
@@ -61,12 +86,29 @@ export const agentOf = ({ $defs, context, states, action }: Declared & Rules & {
 	extractors: { action: { ...action, returns: refTo('Action') } },
 });
 
+/** The name of each field of a config, and of each value of a choice, as the display strings have them. */
+type ConfigNames = Readonly<Record<string, { readonly name: string; readonly values?: Readonly<Record<string, string>> }>>;
+
+/** What an app or an agent has to choose: what is chosen until someone does, and the names of its fields and their values. */
+interface Chosen {
+	readonly defaultConfig: Draft;
+	readonly configNames: ConfigNames;
+}
+
+/** An agent of a test app. */
+export interface TestAgent extends Chosen {
+	readonly name: string;
+	readonly agent: Draft;
+	readonly init: Draft;
+	readonly initialContext: Draft;
+}
+
 /** The JSON of the files of a test app's `schema/`, and the words it is shown with. */
-export interface TestApp {
+export interface TestApp extends Chosen {
 	readonly title: string;
 	readonly main: Draft;
 	readonly init: Draft;
 	readonly initialContext: Draft;
 	/** Each agent, by its number. */
-	readonly agents: ReadonlyArray<{ readonly name: string; readonly agent: Draft; readonly initialContext: Draft }>;
+	readonly agents: ReadonlyArray<TestAgent>;
 }

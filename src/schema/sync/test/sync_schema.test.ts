@@ -11,16 +11,17 @@ const validateWith = ({ others, agentCount = EXAMPLE_MANIFEST.agentCount }: { re
 const refusalWith = (others: Parameters<typeof exampleApp>[0]) => refusalOf(validateWith({ others }));
 /** The example's agent again and again, until there are `count`. */
 const agentsUpTo = (count: number) =>
-	Object.fromEntries(Array.from({ length: count }, (_, number) => ['agent.json', 'initial-context.json'].map((name) => [`schema/agents/${number}/${name}`, exampleApp().get(`schema/agents/0/${name}`)] as const)).flat());
+	Object.fromEntries(Array.from({ length: count }, (_, number) => ['agent.json', 'init.json', 'initial-context.json', 'default-config.json'].map((name) => [`schema/agents/${number}/${name}`, exampleApp().get(`schema/agents/0/${name}`)] as const)).flat());
 /** One file of the example after `change`, as bytes. */
 const changed = ({ name, change }: { readonly name: keyof Files; readonly change: (file: any) => void }): Uint8Array =>
 	bytesOf(JSON.stringify(exampleFiles(({ [name]: file }) => change(file))[name]));
 
-/** The three files of `schema/` that are of no agent, as bytes. */
-const tomatonFilesOf = ({ main, init, initialContext }: Files) => ({
+/** The four files of `schema/` that are of no agent, as bytes. */
+const tomatonFilesOf = ({ main, init, initialContext, defaultConfig }: Files) => ({
 	'schema/main.json': jsonBytesOf(main),
 	'schema/init.json': jsonBytesOf(init),
 	'schema/initial-context.json': jsonBytesOf(initialContext),
+	'schema/default-config.json': jsonBytesOf(defaultConfig),
 });
 
 it('takes the example and an app with more agents, and gives nothing', () => {
@@ -60,12 +61,16 @@ describe('the checks of the tomatons, in order', () => {
 			init.states.start.next = as('to.nowhere', 'to');
 		}],
 		['init.json: input.properties.more', ({ init }) => addField({ object: init.input, name: 'more', type: { type: 'integer' } })],
+		['init.json: $defs.Config.properties.name', ({ init }) => addField({ object: init.$defs.Config, name: 'name', type: { type: 'string' } })],
 		['init.json: context', ({ init }) => addField({ object: init.context, name: 'more', type: { type: 'integer' } })],
 		['init.json: states.start.next', ({ init }) => {
 			init.states.start.next = as('random(0, 1) == 0 ? to.final : to.final', 'random', 'to');
 		}],
 		['initial-context.json: stones', ({ initialContext }) => {
 			initialContext.stones = 'many';
+		}],
+		['default-config.json: pile', ({ defaultConfig }) => {
+			defaultConfig.pile = 'huge';
 		}],
 	];
 

@@ -1,9 +1,9 @@
 /** The inputs of the tomatons of an async app. In each, `actors` is every actor's index, `[0, 1, ..., n - 1]`. */
-import { INT, LIST_OF_INT, type RequiredFields, VIEW } from '../../shared/checks/required_fields.ts';
+import { CONFIG, INT, LIST_OF_INT, type RequiredFields, VIEW } from '../../shared/checks/required_fields.ts';
 import { LIST_OF_ACTOR_ACTION } from './required_fields.ts';
 
-/** The input of `init.json`: `sessionMilliseconds` is the length chosen for the session. */
-export const INIT_INPUT: RequiredFields = { actors: LIST_OF_INT, sessionMilliseconds: INT };
+/** The input of `init.json`: `sessionMilliseconds` is the length chosen for the session, and `config` what else was chosen. */
+export const INIT_INPUT: RequiredFields = { actors: LIST_OF_INT, sessionMilliseconds: INT, config: CONFIG };
 
 /** The input of `main.json`, which an extractor is given too. */
 export const MAIN_INPUT: RequiredFields = {

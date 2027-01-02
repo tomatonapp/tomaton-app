@@ -8,7 +8,7 @@
  * which is nobody's, and the revealed views every number, in `numbers`, which
  * is empty for anyone else.
  */
-import { agentOf, as, initOf, INT, listOf, mainOf, objectOf, refTo, type TestApp } from './schema_json.ts';
+import { agentOf, as, initOf, INT, listOf, mainOf, nothingToChoose, objectOf, refTo, type TestApp } from './schema_json.ts';
 
 /** The action that guesses `number`. */
 export const guess = (number: number) => ({ guess: number });
@@ -18,6 +18,8 @@ const View = objectOf({ guessCount: INT, myNumber: INT, numbers: listOf(INT) });
 const Action = objectOf({ guess: INT });
 const Info = objectOf({ guessCount: INT, myNumber: INT });
 const CONTEXT = objectOf({ numbers: listOf(INT), scores: listOf(INT), guessCount: INT, steps: listOf(refTo('Step')) });
+
+const AGENT_CONTEXT = objectOf({});
 
 const IS_OVER = 'ctx.guessCount >= size(actors)';
 
@@ -47,6 +49,7 @@ const mainFile = () => mainOf({
 
 const initFile = () => initOf({
 	$defs: { Step },
+	config: {},
 	context: CONTEXT,
 	states: {
 		start: {
@@ -63,7 +66,7 @@ const initFile = () => initOf({
 /** Guesses the number after its own, or 1 after the highest. */
 const guessesTheNext = () => agentOf({
 	$defs: { Action, Info },
-	context: objectOf({}),
+	context: AGENT_CONTEXT,
 	states: { start: { assigns: [], next: as('to.final', 'to') } },
 	action: as('Action(info.myNumber % size(actors) + 1)', 'info', 'actors', 'Action'),
 });
@@ -74,5 +77,7 @@ export const ownNumber = (): TestApp => structuredClone({
 	main: mainFile(),
 	init: initFile(),
 	initialContext: { numbers: [], scores: [], guessCount: 0, steps: [] },
-	agents: [{ name: 'Guesses the next', agent: guessesTheNext(), initialContext: {} }],
+	defaultConfig: {},
+	configNames: {},
+	agents: [{ name: 'Guesses the next', agent: guessesTheNext(), ...nothingToChoose(AGENT_CONTEXT), initialContext: {} }],
 });

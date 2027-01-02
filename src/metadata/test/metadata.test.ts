@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { bytesOf } from '../../schema/sync/test/making.ts';
-import { changedApp, type Changes, MANIFEST, pngOf, refusalOrNone } from '../../test/making.ts';
+import { changedApp, type Changes, MANIFEST, NO_CONFIG_FIELDS, pngOf, refusalOrNone } from '../../test/making.ts';
 import { checkMetadata } from '../metadata.ts';
 
-const refusalWith = (changes: Changes) => refusalOrNone(checkMetadata({ files: changedApp(changes), manifest: MANIFEST }));
+const refusalWith = (changes: Changes) => refusalOrNone(checkMetadata({ files: changedApp(changes), manifest: MANIFEST, configFields: NO_CONFIG_FIELDS }));
 
 describe('checkMetadata', () => {
 	it('takes metadata whose every file is right, and passes over what is outside it', () => {

@@ -7,11 +7,11 @@ import { exampleFiles } from '../../sync/test/making.ts';
 
 const SEED = seedRandom([1, 2, 3, 4]);
 const actors = [0, 1];
-const { main, init, initialContext, agent, agentInitialContext } = exampleFiles();
+const { main, init, initialContext, defaultConfig, agent, agentInitialContext } = exampleFiles();
 
 it('makes the tomaton of main.json, of init.json and of an agent, each from the JSON as its author writes it', () => Effect.runPromise(Effect.gen(function* () {
 	const source = { state: SEED };
-	const prepared = yield* proceedEffect({ tomaton: yield* makeSyncTomaton({ given: init, source }), context: initialContext, input: { actors } });
+	const prepared = yield* proceedEffect({ tomaton: yield* makeSyncTomaton({ given: init, source }), context: initialContext, input: { actors, config: defaultConfig } });
 
 	const tomaton = yield* makeSyncTomaton({ given: main, source });
 	const { info } = yield* extractEffect({ tomaton, context: prepared, input: { actors, actorIndex: 0, action: { count: 0 } }, extractors: ['info'] });
@@ -28,7 +28,7 @@ it('makes the tomaton of main.json, of init.json and of an agent, each from the 
 it('draws from the state of the source it was given, and leaves the next there', () => Effect.runPromise(Effect.gen(function* () {
 	const source = { state: SEED };
 	const tomaton = yield* makeSyncTomaton({ given: init, source });
-	const prepare = proceedEffect({ tomaton, context: initialContext, input: { actors } });
+	const prepare = proceedEffect({ tomaton, context: initialContext, input: { actors, config: defaultConfig } });
 	const prepared = yield* prepare;
 	expect(source.state).not.toEqual(SEED);
 	source.state = SEED;

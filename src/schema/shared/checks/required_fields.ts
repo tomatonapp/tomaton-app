@@ -12,7 +12,9 @@ export const listOf = (items: CelValueSchema): CelValueSchema => ({ type: 'array
 export const BOOL: CelValueSchema = { type: 'boolean' };
 export const INT: CelValueSchema = { type: 'integer' };
 export const LIST_OF_INT = listOf(INT);
-/** The two objects of `$defs` whose names are the same in every app. Their fields are the author's. */
+/** What was chosen, the object of `$defs` that every `init.json` has. Its fields are the author's, each of one of three kinds. */
+export const CONFIG: CelValueSchema = { $ref: '#/$defs/Config' };
+/** The two objects of `$defs` of every `main.json` whose names are the same in every app. Their fields are the author's. */
 export const ACTION: CelValueSchema = { $ref: '#/$defs/Action' };
 export const VIEW: CelValueSchema = { $ref: '#/$defs/View' };
 export const LIST_OF_VIEW = listOf(VIEW);

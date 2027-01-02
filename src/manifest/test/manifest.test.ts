@@ -14,7 +14,7 @@ const asyncManifestWith = (changes: Readonly<Record<string, unknown>>) => ({ ...
 describe('Manifest', () => {
 	it('takes the version, the type, how many actors take part, how many agents there are, each locale with its directory, and the default locale directory', () => {
 		expect(isManifest(MANIFEST)).toBe(true);
-		expect(isManifest(manifestWith({ actors: { min: 1, max: 100 }, agentCount: 100, localeDirectories: { 'ja-JP': 'ja' }, defaultLocaleDirectory: 'ja' }))).toBe(true);
+		expect(isManifest(manifestWith({ actors: { min: 1, max: 100 }, agentCount: 10, localeDirectories: { 'ja-JP': 'ja' }, defaultLocaleDirectory: 'ja' }))).toBe(true);
 		expect(isManifest(manifestWith({ localeDirectories: { 'zh-TW': 'zh-hant', 'zh-HK': 'zh-hant', 'pt-BR': 'pt-2' }, defaultLocaleDirectory: 'zh-hant' }))).toBe(true);
 	});
 
@@ -30,7 +30,7 @@ describe('Manifest', () => {
 		['no number of agents', manifestWith({ agentCount: undefined })],
 		['no agent', manifestWith({ agentCount: 0 })],
 		['a number of agents that is not whole', manifestWith({ agentCount: 1.5 })],
-		['more than 100 agents', manifestWith({ agentCount: 101 })],
+		['more than 10 agents', manifestWith({ agentCount: 11 })],
 		['a number of agents in a string', manifestWith({ agentCount: '2' })],
 		['no locale', manifestWith({ localeDirectories: {} })],
 		['a language alone for a locale', manifestWith({ localeDirectories: { en: 'en' } })],
@@ -120,13 +120,13 @@ describe('readManifest', () => {
 	});
 
 	it('fails with everything wrong with it, each where it is', () => {
-		const files = changedApp({ [MANIFEST_FILE]: jsonBytesOf({ schemaVersion: 2, type: 'sync', actors: { min: 0, max: 5 }, agentCount: 0, localeDirectories: { en: 'en', 'ja-JP': 'JA' }, defaultLocaleDirectory: 'images', name: 'Stones' }) });
+		const files = changedApp({ [MANIFEST_FILE]: jsonBytesOf({ schemaVersion: 3, type: 'sync', actors: { min: 0, max: 5 }, agentCount: 0, localeDirectories: { en: 'en', 'ja-JP': 'JA' }, defaultLocaleDirectory: 'images', name: 'Stones' }) });
 		expect(refusalOrNone(readManifest(files))).toEqual({
 			file: MANIFEST_FILE,
 			mistakes: [
 				{ path: 'name', message: 'Expected no excess property' },
 				{ path: 'actors.min', message: 'must be a whole number from 1 to 100' },
-				{ path: 'agentCount', message: 'must be a whole number from 1 to 100' },
+				{ path: 'agentCount', message: 'must be a whole number from 1 to 10' },
 				{ path: 'localeDirectories.ja-JP', message: 'must be the name of a locale directory: lowercase letters, digits and -, and not images or agent-icons' },
 				{ path: 'defaultLocaleDirectory', message: 'must be the name of a locale directory: lowercase letters, digits and -, and not images or agent-icons' },
 			],
@@ -162,24 +162,24 @@ describe('readManifest', () => {
 		expect(refusalOrNone(readManifest(files))?.mistakes).toEqual([{ path: 'sessionSeconds', message: 'Expected no excess property' }]);
 	});
 
-	it.each([1, 3])('tells a manifest of version %j that its app has to be converted, and none of its other mistakes', (schemaVersion) => {
+	it.each([1, 2, 4])('tells a manifest of version %j that its app has to be converted, and none of its other mistakes', (schemaVersion) => {
 		const { type: _type, actors: _actors, ...others } = MANIFEST;
 		const files = changedApp({ [MANIFEST_FILE]: jsonBytesOf({ ...others, schemaVersion, name: 'Stones' }) });
 		expect(refusalOrNone(readManifest(files))).toEqual({
 			file: MANIFEST_FILE,
-			mistakes: [{ path: 'schemaVersion', message: 'must be 2: this app is written for another version of the format, and has to be converted' }],
+			mistakes: [{ path: 'schemaVersion', message: 'must be 3: this app is written for another version of the format, and has to be converted' }],
 		});
 	});
 
 	it.each([
 		{ schemaVersion: undefined, message: 'Missing key' },
-		{ schemaVersion: '2', message: 'Expected 2' },
-		{ schemaVersion: null, message: 'Expected 2' },
+		{ schemaVersion: '3', message: 'Expected 3' },
+		{ schemaVersion: null, message: 'Expected 3' },
 	])('tells a version that is no number, $schemaVersion, beside the other mistakes', ({ schemaVersion, message }) => {
 		const files = changedApp({ [MANIFEST_FILE]: jsonBytesOf(manifestWith({ schemaVersion, agentCount: 0 })) });
 		expect(refusalOrNone(readManifest(files))?.mistakes).toEqual([
 			{ path: 'schemaVersion', message },
-			{ path: 'agentCount', message: 'must be a whole number from 1 to 100' },
+			{ path: 'agentCount', message: 'must be a whole number from 1 to 10' },
 		]);
 	});
 

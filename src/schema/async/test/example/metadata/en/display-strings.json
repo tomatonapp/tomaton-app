@@ -1,1 +1,1 @@
-{ "app": "Lantern", "agents": ["Walks to the lantern"] }
+{ "app": "Lantern", "agents": ["Walks to the lantern"], "config": {}, "agentConfigs": [{}] }

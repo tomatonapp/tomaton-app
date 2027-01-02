@@ -3,6 +3,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Console, Effect } from 'effect';
+import { makeAgentInitSpec } from '../spec/agent_init_spec.ts';
 import { makeDisplayStringsSpec, makeManifestSpec } from '../spec/app_spec.ts';
 import { makeAsyncAgentSpec, makeAsyncInitSpec, makeAsyncMainSpec } from '../spec/async_spec.ts';
 import { makeSyncAgentSpec, makeSyncInitSpec, makeSyncMainSpec } from '../spec/sync_spec.ts';
@@ -19,6 +20,7 @@ const main = Effect.gen(function* () {
 	yield* Effect.sync(() => mkdirSync(FOLDER, { recursive: true }));
 	yield* writeSpec({ name: 'manifest.schema.json', spec: makeManifestSpec() });
 	yield* writeSpec({ name: 'display-strings.schema.json', spec: makeDisplayStringsSpec() });
+	yield* writeSpec({ name: 'agent-init.schema.json', spec: makeAgentInitSpec() });
 	yield* writeSpec({ name: 'sync-init.schema.json', spec: makeSyncInitSpec() });
 	yield* writeSpec({ name: 'sync-main.schema.json', spec: makeSyncMainSpec() });
 	yield* writeSpec({ name: 'sync-agent.schema.json', spec: makeSyncAgentSpec() });

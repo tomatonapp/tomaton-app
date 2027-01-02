@@ -67,7 +67,7 @@ it.each([
 	['no number of agents', { agentCount: undefined }],
 	['no agent', { agentCount: 0 }],
 	['a number of agents that is not whole', { agentCount: 1.5 }],
-	['more than 100 agents', { agentCount: 101 }],
+	['more than 10 agents', { agentCount: 11 }],
 	['a number of agents in a string', { agentCount: '2' }],
 	['no locale', { localeDirectories: {} }],
 	['a language alone for a locale', { localeDirectories: { en: 'en' } }],
@@ -80,7 +80,8 @@ it.each([
 it('says how many locales a manifest may map, and how long a name may be', () => {
 	expect(manifest.anyOf.map(({ properties }: any) => properties.localeDirectories.maxProperties)).toEqual([APP_LIMITS.manifest.maxLocales, APP_LIMITS.manifest.maxLocales]);
 	const longest = 'x'.repeat(APP_LIMITS.displayStrings.maxNameLength);
-	expect(takesDisplayStrings({ app: longest, agents: [longest] })).toBe(true);
-	expect(takesDisplayStrings({ app: `${longest}x`, agents: [] })).toBe(false);
-	expect(takesDisplayStrings({ app: 'Stones', agents: [''] })).toBe(false);
+	const noNames = { config: {}, agentConfigs: [] };
+	expect(takesDisplayStrings({ app: longest, agents: [longest], ...noNames })).toBe(true);
+	expect(takesDisplayStrings({ app: `${longest}x`, agents: [], ...noNames })).toBe(false);
+	expect(takesDisplayStrings({ app: 'Stones', agents: [''], ...noNames })).toBe(false);
 });

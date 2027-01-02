@@ -1,5 +1,11 @@
 {
   "$defs": {
+    "Config": {
+      "type": "object",
+      "properties": { "pile": { "type": "string", "enum": ["small", "large"] } },
+      "required": ["pile"],
+      "additionalProperties": false
+    },
     "View": {
       "type": "object",
       "properties": { "stones": { "type": "integer" }, "current": { "type": "integer" } },
@@ -19,11 +25,16 @@
     "required": ["stones", "current", "scores", "isOver", "views"],
     "additionalProperties": false
   },
-  "input": { "type": "object", "properties": { "actors": { "type": "array", "items": { "type": "integer" } } }, "required": ["actors"], "additionalProperties": false },
+  "input": {
+    "type": "object",
+    "properties": { "actors": { "type": "array", "items": { "type": "integer" } }, "config": { "$ref": "#/$defs/Config" } },
+    "required": ["actors", "config"],
+    "additionalProperties": false
+  },
   "states": {
     "start": {
       "assigns": [
-        { "path": { "expression": "ctx.stones", "scope": ["ctx"] }, "value": { "expression": "random(10, 20)", "scope": ["random"] } },
+        { "path": { "expression": "ctx.stones", "scope": ["ctx"] }, "value": { "expression": "config.pile == \"small\" ? random(10, 20) : random(21, 40)", "scope": ["config", "random"] } },
         { "path": { "expression": "ctx.scores", "scope": ["ctx"] }, "value": { "expression": "actors.map(p, 0)", "scope": ["actors"] } },
         { "path": { "expression": "ctx.views", "scope": ["ctx"] }, "value": { "expression": "[View(ctx.stones, ctx.current)]", "scope": ["ctx", "View"] } }
       ],

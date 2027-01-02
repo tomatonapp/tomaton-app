@@ -8,6 +8,7 @@
 import type { TomatonDefinition } from '@tomatonapp/tomaton';
 import { Effect } from 'effect';
 import type { InvalidApp } from '../../app/failure.ts';
+import { checkConfigType } from '../shared/checks/config_type.ts';
 import { checkExtractors } from '../shared/checks/extractors.ts';
 import { checkInput } from '../shared/checks/inputs.ts';
 import { checkScopes } from '../shared/checks/scopes.ts';
@@ -38,6 +39,7 @@ export const checkInit = Effect.fn(function* ({ given, main }: { readonly given:
 	const file = INIT_FILE;
 	const definition = yield* readDefinition({ file, form: FORM_WITHOUT_EXTRACTORS, given });
 	yield* checkInput({ file, requiredFields: INIT_INPUT, definition });
-	yield* checkSharedContext({ init: definition, main });
+	yield* checkConfigType({ file, definition });
+	yield* checkSharedContext({ file, definition, heldTo: { file: MAIN_FILE, definition: main } });
 	yield* checkScopes({ file, definition });
 });

@@ -1,7 +1,7 @@
 import { Array as Arr, Effect, Schema, SchemaIssue } from 'effect';
 
 /** One thing that is wrong in a file of an app, and where in it, such as `states.start.next`. An empty `path` is the whole file. */
-const Mistake = Schema.Struct({ path: Schema.String, message: Schema.String });
+export const Mistake = Schema.Struct({ path: Schema.String, message: Schema.String });
 export type Mistake = typeof Mistake.Type;
 
 /**

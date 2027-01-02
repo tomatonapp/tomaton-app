@@ -7,7 +7,7 @@
  * One action goes through a state again and again, once for each card, and
  * shows a view of each. Everyone sees the same views.
  */
-import { agentOf, as, BOOL, initOf, INT, listOf, mainOf, objectOf, refTo, STRING, type TestApp } from './schema_json.ts';
+import { agentOf, as, BOOL, initOf, INT, listOf, mainOf, nothingToChoose, objectOf, refTo, STRING, type TestApp } from './schema_json.ts';
 
 /** The action that takes `count` cards. */
 export const take = (count: number) => ({ count });
@@ -74,6 +74,7 @@ const mainFile = () => mainOf({
 
 const initFile = () => initOf({
 	$defs: { Card, View },
+	config: {},
 	context: CONTEXT,
 	states: {
 		start: {
@@ -112,8 +113,10 @@ export const pickUp = (): TestApp => structuredClone({
 	main: mainFile(),
 	init: initFile(),
 	initialContext: { deck: [1, 2, 3, 4, 5, 6].map((rank) => ({ rank, suit: 'hearts' })), hands: [], scores: [], currentActorIndex: 0, toTake: 0, actionCount: 0, views: [] },
+	defaultConfig: {},
+	configNames: {},
 	agents: [
-		{ name: 'Takes one', agent: takesOne(), initialContext: { askedCount: 0 } },
-		{ name: 'Fails', agent: fails(), initialContext: { askedCount: 0 } },
+		{ name: 'Takes one', agent: takesOne(), ...nothingToChoose(AGENT_CONTEXT), initialContext: { askedCount: 0 } },
+		{ name: 'Fails', agent: fails(), ...nothingToChoose(AGENT_CONTEXT), initialContext: { askedCount: 0 } },
 	],
 });

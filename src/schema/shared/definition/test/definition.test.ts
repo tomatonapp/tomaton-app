@@ -9,15 +9,15 @@ import { addField, as, exampleDefinitions, exampleFiles, type Files, refusalOf }
 const file = 'schema/main.json';
 const refusalWith = (change: (files: Files) => void) => refusalOf(readDefinition({ file, form: FORM_WITH_EXTRACTORS, given: exampleFiles(change).main }));
 
-it('adds the functions to each, and to init.json that it has no extractors', () => {
-	const { init, main, agent } = exampleFiles();
+it('adds the functions to each, and to init.json and an agent\'s that it has no extractors', () => {
+	const { init, main, agent, agentInit } = exampleFiles();
 	const functions = signaturesOf(makeSyncFunctions({ state: seedRandom([1]) }));
-	expect(exampleDefinitions()).toEqual({ init: { ...init, functions, extractors: {} }, main: { ...main, functions }, agent: { ...agent, functions } });
+	expect(exampleDefinitions()).toEqual({ init: { ...init, functions, extractors: {} }, main: { ...main, functions }, agent: { ...agent, functions }, agentInit: { ...agentInit, functions, extractors: {} } });
 });
 
 it('completes a definition as it is, whether or not its file was checked', () => {
-	const { init, main, agent } = exampleFiles();
-	expect({ init: completeDefinition(init), main: completeDefinition(main), agent: completeDefinition(agent) }).toEqual(exampleDefinitions());
+	const { init, main, agent, agentInit } = exampleFiles();
+	expect({ init: completeDefinition(init), main: completeDefinition(main), agent: completeDefinition(agent), agentInit: completeDefinition(agentInit) }).toEqual(exampleDefinitions());
 });
 
 it('tells JSON that is nested too deep before a part that is not taken', () => {

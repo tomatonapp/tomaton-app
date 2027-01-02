@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { validateApp } from '../validate_app.ts';
 import { makeSyncTomaton } from '../schema/shared/make_sync_tomaton.ts';
 import { seedRandom } from '../schema/shared/functions/random.ts';
-import { allAtOnce, bytesOf, changedApp, guess, nameNumber, ownNumber, PASS, pickUp, take, type TestApp, validApp, wholeAppOf } from './test_app.ts';
+import type { Config } from '../schema/shared/config/validate_config.ts';
+import { allAtOnce, bytesOf, changedApp, guess, nameNumber, ownNumber, PASS, pickUp, take, type TestAgent, type TestApp, validApp, wholeAppOf } from './test_app.ts';
 
 const APPS = { pickUp, allAtOnce, ownNumber };
 
@@ -15,14 +16,14 @@ type Value = any;
 const source = { state: seedRandom([1, 2, 3, 4]) };
 const tomatonOf = (given: object): Tomaton => Effect.runSync(makeSyncTomaton({ given, source }));
 
-/** Runs a session of `app` among `actorCount` actors to its end, all of whom send what `actionOf` gives from their info. Gives the views of each call, `views`, `audienceViews` and `revealedViews`, and the result. */
-const runSession = ({ app, actorCount, actionOf }: { readonly app: TestApp; readonly actorCount: number; readonly actionOf: (given: { readonly actorIndex: number; readonly info: Value }) => CelObject }) => {
+/** Runs a session of `app` among `actorCount` actors to its end, all of whom send what `actionOf` gives from their info, with `config` chosen. Gives the views of each call, `views`, `audienceViews` and `revealedViews`, and the result. */
+const runSession = ({ app, config = app.defaultConfig, actorCount, actionOf }: { readonly app: TestApp; readonly config?: Config; readonly actorCount: number; readonly actionOf: (given: { readonly actorIndex: number; readonly info: Value }) => CelObject }) => {
 	const tomaton = tomatonOf(app.main);
 	const actors = Array.from({ length: actorCount }, (_, actorIndex) => actorIndex);
 	const read = ({ context, actorIndex = -1, extractors }: { readonly context: CelObject; readonly actorIndex?: number; readonly extractors: ReadonlyArray<string> }): Value =>
 		Effect.runSync(extractEffect({ tomaton, context, input: { actors, actorIndex, action: actionOf({ actorIndex: 0, info: {} }) }, extractors }));
 
-	let context = Effect.runSync(proceedEffect({ tomaton: tomatonOf(app.init), context: app.initialContext, input: { actors } }));
+	let context = Effect.runSync(proceedEffect({ tomaton: tomatonOf(app.init), context: app.initialContext, input: { actors, config } }));
 	const shown = [read({ context, extractors: ['views', 'audienceViews', 'revealedViews'] })];
 	for (let scenes = 0; !read({ context, extractors: ['isOver'] }).isOver; scenes++) {
 		expect(scenes).toBeLessThan(100);
@@ -40,11 +41,13 @@ const runSession = ({ app, actorCount, actionOf }: { readonly app: TestApp; read
 	return { shown, result };
 };
 
-const askAgent = ({ app, number, info }: { readonly app: TestApp; readonly number: number; readonly info: CelObject }) => {
-	const { agent, initialContext } = app.agents[number] ?? { agent: {}, initialContext: {} };
-	const input = { actors: [0, 1], actorIndex: 0, info };
+const askAgent = ({ app, number, info, config }: { readonly app: TestApp; readonly number: number; readonly info: CelObject; readonly config?: Config }) => {
+	const { agent, init, initialContext, defaultConfig } = app.agents[number] as TestAgent;
+	const ownInput = { actors: [0, 1], actorIndex: 0 };
+	const input = { ...ownInput, info };
 	const tomaton = tomatonOf(agent);
-	return proceedEffect({ tomaton, context: initialContext, input }).pipe(
+	return proceedEffect({ tomaton: tomatonOf(init), context: initialContext, input: { ...ownInput, config: config ?? defaultConfig } }).pipe(
+		Effect.flatMap((context) => proceedEffect({ tomaton, context, input })),
 		Effect.flatMap((context) => extractEffect({ tomaton, context, input, extractors: ['action'] }).pipe(Effect.map(({ action }) => ({ context, action })))),
 	);
 };
@@ -101,6 +104,13 @@ describe('a session', () => {
 		expect(result).toEqual([3, 6, 9]);
 	});
 
+	it('of All at Once goes as its config says: how many scenes it has, what a score starts at, and whether any number is added', () => {
+		const config = { sceneCount: 1, startingScore: 'own-index', isAnyNumberAdded: true };
+		const { shown, result } = runSession({ app: allAtOnce(), config, actorCount: 2, actionOf: () => nameNumber(7) });
+		expect(shown).toHaveLength(3);
+		expect(result).toEqual([7, 8]);
+	});
+
 	it('of Pick Up and of All at Once, which hide nothing, has no revealed views', () => {
 		for (const { shown } of [runSession({ app: pickUp(), actorCount: 2, actionOf: () => take(2) }), runSession({ app: allAtOnce(), actorCount: 2, actionOf: () => nameNumber(1) })]) {
 			expect(shown.flatMap(({ revealedViews }) => revealedViews)).toEqual([]);
@@ -133,6 +143,7 @@ describe('the agents', () => {
 	it('of the other apps send an action of their app', () => {
 		const { action: { number } } = Effect.runSync(askAgent({ app: allAtOnce(), number: 0, info: { scenesPerformed: 0, myScore: 0 } })) as Value;
 		expect([1, 2, 3, 4, 5]).toContain(number);
+		expect(Effect.runSync(askAgent({ app: allAtOnce(), number: 0, info: { scenesPerformed: 0, myScore: 0 }, config: { greatestNumber: 1 } })).action).toEqual(nameNumber(1));
 		expect(Effect.runSync(askAgent({ app: ownNumber(), number: 0, info: { guessCount: 0, myNumber: 2 } })).action).toEqual(guess(1));
 	});
 });

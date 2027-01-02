@@ -28,6 +28,7 @@ describe('each field', () => {
 	it.each<readonly [Name, string, string]>([
 		['init', 'actors', '{ "type": "array", "items": { "type": "integer" } }'],
 		['init', 'sessionMilliseconds', '{ "type": "integer" }'],
+		['init', 'config', '{ "$ref": "#/$defs/Config" }'],
 		['main', 'actors', '{ "type": "array", "items": { "type": "integer" } }'],
 		['main', 'actions', '{ "type": "array", "items": { "$ref": "#/$defs/ActorAction" } }'],
 		['main', 'elapsedMilliseconds', '{ "type": "integer" }'],

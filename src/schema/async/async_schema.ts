@@ -3,8 +3,9 @@ import { Effect } from 'effect';
 import type { AppFiles } from '../../app/app_files.ts';
 import type { InvalidApp } from '../../app/failure.ts';
 import type { Manifest } from '../../manifest/manifest.ts';
+import { checkDefaultConfig } from '../shared/checks/default_config.ts';
 import { checkInitialContext } from '../shared/checks/initial_context.ts';
-import { INITIAL_CONTEXT_FILE } from '../shared/files/file_paths.ts';
+import { DEFAULT_CONFIG_FILE, INITIAL_CONTEXT_FILE } from '../shared/files/file_paths.ts';
 import { checkLayout } from '../shared/files/layout.ts';
 import { readSchemaFiles } from '../shared/files/schema_files.ts';
 import { validateAsyncAgent } from './async_agent.ts';
@@ -17,5 +18,6 @@ export const validateAsyncSchema = Effect.fn(function* ({ files, manifest: { age
 	const main = yield* readAsyncMain(given.main);
 	yield* checkAsyncInit({ given: given.init, main });
 	yield* checkInitialContext({ file: INITIAL_CONTEXT_FILE, definition: main, given: given.initialContext });
+	yield* checkDefaultConfig({ file: DEFAULT_CONFIG_FILE, init: given.init, given: given.defaultConfig });
 	yield* Effect.forEach(given.agents, (givenAgent, number) => validateAsyncAgent({ ...givenAgent, main, number }), { discard: true });
 });

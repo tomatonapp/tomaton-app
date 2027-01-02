@@ -7,15 +7,23 @@ import { validateSyncAgent } from '../sync_agent.ts';
 import { addField, as, exampleDefinitions, exampleFiles, type Files, refusalOf } from './making.ts';
 
 const { main } = exampleDefinitions();
-const given = ({ files: { agent, agentInitialContext }, number = 0 }: { readonly files: Files; readonly number?: number }) => ({ agent, initialContext: agentInitialContext, main, number });
+const given = ({ files: { agent, agentInit, agentInitialContext, agentDefaultConfig }, number = 0 }: { readonly files: Files; readonly number?: number }) => ({
+	agent,
+	init: agentInit,
+	initialContext: agentInitialContext,
+	defaultConfig: agentDefaultConfig,
+	main,
+	number,
+});
 
 it('takes the agent of the example, and gives nothing', () => {
 	expect(Effect.runSync(validateSyncAgent(given({ files: exampleFiles() })))).toBeUndefined();
 });
 
 it('takes an agent with nothing to keep, which builds its action from the info', () => {
-	const files = exampleFiles(({ agent }) => {
+	const files = exampleFiles(({ agent, agentInit }) => {
 		agent.context = { type: 'object', properties: {}, required: [], additionalProperties: false };
+		agentInit.context = agent.context;
 		agent.states = { start: { assigns: [], next: as('to.final', 'to') } };
 		Object.assign(agent.extractors.action, as('Action(info.stones > 3 ? 3 : info.stones)', 'Action', 'info'));
 	});
@@ -39,8 +47,12 @@ describe('the checks, in order', () => {
 		['agent.json: extractors.action', ({ agent }) => {
 			Object.assign(agent.extractors.action, as('Action(random(1, 3))', 'Action', 'random'));
 		}],
+		['init.json: input.properties.more', ({ agentInit }) => addField({ object: agentInit.input, name: 'more', type: { type: 'integer' } })],
 		['initial-context.json: count', ({ agentInitialContext }) => {
 			agentInitialContext.count = 'many';
+		}],
+		['default-config.json: more', ({ agentDefaultConfig }) => {
+			agentDefaultConfig.more = true;
 		}],
 	];
 
@@ -57,7 +69,7 @@ describe('the checks, in order', () => {
 
 it('takes part in a whole session of the example', () => {
 	const { init, agent } = exampleDefinitions();
-	const { initialContext, agentInitialContext } = exampleFiles();
+	const { initialContext, defaultConfig, agentInitialContext } = exampleFiles();
 	const functions = implementationsOf(makeSyncFunctions({ state: seedRandom([1, 2, 3, 4]) }));
 	const tomaton = makeTomaton({ definition: main, functions });
 	const acting = makeTomaton({ definition: agent, functions });
@@ -66,7 +78,7 @@ it('takes part in a whole session of the example', () => {
 	const read = (context: CelObject, actorIndex: number) =>
 		extract({ tomaton, context, input: { actors, actorIndex, action: { count: 0 } }, extractors: ['activeActors', 'info', 'isOver', 'result'] });
 
-	let context = proceed({ tomaton: makeTomaton({ definition: init, functions }), context: initialContext, input: { actors } });
+	let context = proceed({ tomaton: makeTomaton({ definition: init, functions }), context: initialContext, input: { config: defaultConfig, actors } });
 	for (let calls = 0; calls < 20 && !read(context, -1).isOver; calls++) {
 		const [actorIndex] = read(context, -1).activeActors as [number];
 		const input = { actors, actorIndex, info: read(context, actorIndex).info };

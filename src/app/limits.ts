@@ -12,10 +12,20 @@ export const APP_LIMITS = {
 	},
 	/** Any file that is read as JSON. */
 	json: { maxBytes: 1 * MB },
-	/** The definition of a tomaton: `main.json`, `init.json` and each `agent.json`. */
+	/** The definition of a tomaton: `main.json`, `init.json` and an agent's two. */
 	definition: {
 		/** How many lists and objects may be inside one another, the whole file among them. Code that goes through a type calls itself for each, and would overflow the stack. */
 		maxDepth: 64,
+	},
+	/** What may be chosen for a session: the `Config` of each `init.json`. */
+	config: {
+		maxFields: 10,
+		/** The most characters a field's name may have. */
+		maxFieldNameLength: 100,
+		/** The most values a field that is a choice may have. */
+		maxValues: 20,
+		/** The most characters each of those values may have. */
+		maxValueLength: 100,
 	},
 	/** `manifest.json`. */
 	manifest: {
@@ -28,13 +38,13 @@ export const APP_LIMITS = {
 		/** The most seconds `sessionSeconds` of an async app may say. */
 		maxSessionSeconds: 120,
 		/** The most agents an app may have. */
-		maxAgents: 100,
+		maxAgents: 10,
 		/** The most locales `localeDirectories` may map. */
 		maxLocales: 64,
 	},
 	/** `metadata/<directory>/display-strings.json`. */
 	displayStrings: {
-		/** The most characters the app's title may have, and each agent's name. */
+		/** The most characters the app's title may have, and each name of an agent, or of a field or a value of a config. */
 		maxNameLength: 64,
 	},
 	/** `metadata/<directory>/app-strings.json`. */

@@ -13,31 +13,34 @@ export { allAtOnce, nameNumber } from './all_at_once.ts';
 export { bytesOf, jsonBytesOf, pngOf } from './bytes.ts';
 export { guess, ownNumber } from './own_number.ts';
 export { PASS, pickUp, take } from './pick_up.ts';
-export type { Draft, TestApp } from './schema_json.ts';
+export { type Draft, nothingToChoose, type TestAgent, type TestApp } from './schema_json.ts';
 
 /** The manifest of the whole Pick Up. */
 export const MANIFEST: Manifest = {
-	schemaVersion: 2,
+	schemaVersion: 3,
 	type: 'sync',
 	actors: { min: 2, max: 4 },
 	agentCount: 2,
 	localeDirectories: { 'en-US': 'en', 'en-GB': 'en', 'ja-JP': 'ja' },
 	defaultLocaleDirectory: 'en',
 };
-export const ENGLISH_DISPLAY_STRINGS = { app: 'Pick Up', agents: ['Takes one', 'Fails'] } as const;
+export const ENGLISH_DISPLAY_STRINGS = { app: 'Pick Up', agents: ['Takes one', 'Fails'], config: {}, agentConfigs: [{}, {}] } as const;
 export const ENGLISH_APP_STRINGS = { caption: { take: '{actor} takes {count}', pass: '{actor} passes' }, suits: ['hearts', 'spades'] } as const;
 export const ENGLISH_DESCRIPTION = '# Pick Up\n\nOne after another, each actor takes up to three cards from a shuffled deck, or passes.\n\n![The table, with the deck and each hand](images/table.png)\n\nThe ranks of the cards you take are your score.\n';
-export const JAPANESE_DISPLAY_STRINGS = { app: 'ピックアップ', agents: ['1枚取る', '失敗する'] } as const;
+export const JAPANESE_DISPLAY_STRINGS = { app: 'ピックアップ', agents: ['1枚取る', '失敗する'], config: {}, agentConfigs: [{}, {}] } as const;
 export const JAPANESE_APP_STRINGS = { caption: { take: '{actor}が{count}枚取る', pass: '{actor}はパス' }, suits: ['ハート', 'スペード'] } as const;
 export const JAPANESE_DESCRIPTION = '# ピックアップ\n\n![テーブルと山札、各アクターの手札](images/table-ja.png)\n';
 
-const schemaFilesOf = ({ main, init, initialContext, agents }: TestApp): ReadonlyArray<readonly [string, Uint8Array]> => [
+const schemaFilesOf = ({ main, init, initialContext, defaultConfig, agents }: TestApp): ReadonlyArray<readonly [string, Uint8Array]> => [
 	['schema/main.json', jsonBytesOf(main)],
 	['schema/init.json', jsonBytesOf(init)],
 	['schema/initial-context.json', jsonBytesOf(initialContext)],
-	...agents.flatMap(({ agent, initialContext: contextOfAgent }, number) => [
+	['schema/default-config.json', jsonBytesOf(defaultConfig)],
+	...agents.flatMap(({ agent, init: initOfAgent, initialContext: contextOfAgent, defaultConfig: defaultConfigOfAgent }, number) => [
 		[`schema/agents/${number}/agent.json`, jsonBytesOf(agent)] as const,
+		[`schema/agents/${number}/init.json`, jsonBytesOf(initOfAgent)] as const,
 		[`schema/agents/${number}/initial-context.json`, jsonBytesOf(contextOfAgent)] as const,
+		[`schema/agents/${number}/default-config.json`, jsonBytesOf(defaultConfigOfAgent)] as const,
 	]),
 ];
 
@@ -52,7 +55,12 @@ export const wholeAppOf = (app: TestApp): Map<string, Uint8Array> =>
 		['manifest.json', jsonBytesOf({ ...MANIFEST, agentCount: app.agents.length, localeDirectories: { 'en-US': 'en' } } satisfies Manifest)],
 		...schemaFilesOf(app),
 		...iconsOf(app),
-		['metadata/en/display-strings.json', jsonBytesOf({ app: app.title, agents: app.agents.map(({ name }) => name) })],
+		['metadata/en/display-strings.json', jsonBytesOf({
+			app: app.title,
+			agents: app.agents.map(({ name }) => name),
+			config: app.configNames,
+			agentConfigs: app.agents.map(({ configNames }) => configNames),
+		})],
 		['metadata/en/description.md', bytesOf(`# ${app.title}\n`)],
 		['frontend/script.js', bytesOf(`document.body.textContent = ${JSON.stringify(app.title)};\n`)],
 	]);

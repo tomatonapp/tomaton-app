@@ -10,9 +10,9 @@
 				"schemaVersion": {
 					"type": "number",
 					"enum": [
-						2
+						3
 					],
-					"description": "The version of the app's form the app is written in, which must be 2. It is not the version of the app itself."
+					"description": "The version of the app's form the app is written in, which must be 3. It is not the version of the app itself."
 				},
 				"type": {
 					"type": "string",
@@ -45,7 +45,7 @@
 				"agentCount": {
 					"type": "integer",
 					"minimum": 1,
-					"maximum": 100,
+					"maximum": 10,
 					"description": "How many agents the app has. Each has its folder `schema/agents/<n>/`, its icon and its name, by its number from 0, with none left out and no other. So an app with a file left out is refused, and is not an app with fewer agents."
 				},
 				"localeDirectories": {
@@ -85,9 +85,9 @@
 				"schemaVersion": {
 					"type": "number",
 					"enum": [
-						2
+						3
 					],
-					"description": "The version of the app's form the app is written in, which must be 2. It is not the version of the app itself."
+					"description": "The version of the app's form the app is written in, which must be 3. It is not the version of the app itself."
 				},
 				"type": {
 					"type": "string",
@@ -141,7 +141,7 @@
 				"agentCount": {
 					"type": "integer",
 					"minimum": 1,
-					"maximum": 100,
+					"maximum": 10,
 					"description": "How many agents the app has. Each has its folder `schema/agents/<n>/`, its icon and its name, by its number from 0, with none left out and no other. So an app with a file left out is refused, and is not an app with fewer agents."
 				},
 				"localeDirectories": {

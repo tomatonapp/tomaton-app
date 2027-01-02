@@ -6,6 +6,7 @@ import { checkLayout } from './app/layout.ts';
 import { type Manifest, readManifest } from './manifest/manifest.ts';
 import { checkMetadata } from './metadata/metadata.ts';
 import { validateAsyncSchema } from './schema/async/async_schema.ts';
+import { readConfigFields } from './schema/shared/config/read_config_fields.ts';
 import { validateSyncSchema } from './schema/sync/sync_schema.ts';
 
 /** The check of `schema/` for each type of app. */
@@ -25,6 +26,7 @@ export const validateApp: (files: AppFiles) => Effect.Effect<void, InvalidApp> =
 	yield* checkLayout(files);
 	const manifest = yield* readManifest(files);
 	yield* SCHEMA_VALIDATORS[manifest.type]({ files, manifest });
-	yield* checkMetadata({ files, manifest });
+	const configFields = yield* readConfigFields({ files, agentCount: manifest.agentCount });
+	yield* checkMetadata({ files, manifest, configFields });
 	yield* checkFrontend(files);
 });

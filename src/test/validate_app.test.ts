@@ -62,12 +62,22 @@ describe('an async app', () => {
 	});
 });
 
+it('holds the display strings to the `Config` of init.json', () => {
+	const displayStrings = jsonOf('metadata/en/display-strings.json');
+	expect(refusalWith({ 'metadata/en/display-strings.json': jsonBytesOf({ ...displayStrings, config: {} }) })).toEqual({
+		file: 'metadata/en/display-strings.json',
+		mistakes: [{ path: 'config.pile', message: 'is missing: each field of the Config of schema/init.json has its name here' }],
+	});
+});
+
 describe('the number of agents', () => {
 	const secondAgent: Others = {
 		'schema/agents/1/agent.json': example.get('schema/agents/0/agent.json'),
+		'schema/agents/1/init.json': example.get('schema/agents/0/init.json'),
 		'schema/agents/1/initial-context.json': example.get('schema/agents/0/initial-context.json'),
+		'schema/agents/1/default-config.json': example.get('schema/agents/0/default-config.json'),
 	};
-	const secondName: Others = { 'metadata/en/display-strings.json': jsonBytesOf({ app: 'Stones', agents: ['One', 'Another'] }) };
+	const secondName: Others = { 'metadata/en/display-strings.json': jsonBytesOf({ ...jsonOf('metadata/en/display-strings.json'), agents: ['One', 'Another'], agentConfigs: [{}, {}] }) };
 	const secondIcon: Others = { 'metadata/agent-icons/1.png': example.get('metadata/agent-icons/0.png') };
 	const countOfTwo: Others = { 'manifest.json': jsonBytesOf({ ...jsonOf('manifest.json'), agentCount: 2 }) };
 
@@ -76,7 +86,7 @@ describe('the number of agents', () => {
 		expect(refusalWith({ ...countOfTwo, ...secondName, ...secondIcon })?.file).toBe('schema/agents/1/agent.json');
 		expect(refusalWith({ ...countOfTwo, ...secondAgent, ...secondIcon })).toEqual({
 			file: 'metadata/en/display-strings.json',
-			mistakes: [{ path: 'agents', message: 'has 1 name, and the manifest counts 2 agents, each with its name in the order of their numbers' }],
+			mistakes: [{ path: 'agents', message: 'has 1 name, and the manifest counts 2 agents, each with its name in the order of their numbers' }, expect.objectContaining({ path: 'agentConfigs' })],
 		});
 		expect(refusalWith({ ...countOfTwo, ...secondAgent, ...secondName })?.file).toBe('metadata/agent-icons/1.png');
 	});

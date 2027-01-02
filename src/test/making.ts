@@ -3,25 +3,29 @@ import { Effect } from 'effect';
 import type { AppFiles } from '../app/app_files.ts';
 import type { InvalidApp } from '../app/failure.ts';
 import type { Manifest } from '../manifest/manifest.ts';
+import type { ConfigFieldsOfApp } from '../schema/shared/config/read_config_fields.ts';
 import { refusalOf } from '../schema/sync/test/making.ts';
 import { bytesOf, jsonBytesOf, pngOf } from './bytes.ts';
 
 export { jsonBytesOf, pngOf } from './bytes.ts';
 
 export const MANIFEST: Manifest = {
-	schemaVersion: 2,
+	schemaVersion: 3,
 	type: 'sync',
 	actors: { min: 2, max: 5 },
 	agentCount: 2,
 	localeDirectories: { 'en-US': 'en', 'en-GB': 'en', 'ja-JP': 'ja' },
 	defaultLocaleDirectory: 'en',
 };
-const ENGLISH_DISPLAY_STRINGS = { app: 'Stones', agents: ['Takes the most', 'Also takes the most'] };
+const ENGLISH_DISPLAY_STRINGS = { app: 'Stones', agents: ['Takes the most', 'Also takes the most'], config: {}, agentConfigs: [{}, {}] };
 export const ENGLISH_APP_STRINGS = { caption: { take: '{actor} takes {count}', pass: '{actor} passes' }, sizes: ['small', 'large'] };
 const ENGLISH_DESCRIPTION = '# Stones\n\n![The pile](images/pile.png)\n\nWhoever takes the last stone has the best score.\n';
-const JAPANESE_DISPLAY_STRINGS = { app: '石取り', agents: ['いちばん多く取る', 'これも多く取る'] };
+const JAPANESE_DISPLAY_STRINGS = { app: '石取り', agents: ['いちばん多く取る', 'これも多く取る'], config: {}, agentConfigs: [{}, {}] };
 export const JAPANESE_APP_STRINGS = { caption: { take: '{actor}が{count}個取る', pass: '{actor}はパス' }, sizes: ['小', '大'] };
 const JAPANESE_DESCRIPTION = '# 石取り\n\n![石の山](images/pile-ja.png)\n';
+
+/** The fields of each `Config` of the app, which has none. */
+export const NO_CONFIG_FIELDS: ConfigFieldsOfApp = { config: [], agentConfigs: [[], []] };
 
 const APP: Readonly<Record<string, Uint8Array>> = {
 	'manifest.json': jsonBytesOf(MANIFEST),

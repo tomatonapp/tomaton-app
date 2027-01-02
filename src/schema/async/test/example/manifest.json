@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "type": "async",
   "actors": { "min": 1, "max": 5 },
   "sessionSeconds": { "min": 10, "max": 60 },

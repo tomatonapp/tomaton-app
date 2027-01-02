@@ -3,10 +3,11 @@ import { ACTOR_ACTION } from '../schema/async/checks/actor_action.ts';
 import { AGENT_EXTRACTORS, MAIN_EXTRACTORS } from '../schema/async/checks/extractors.ts';
 import { AGENT_INPUT, INIT_INPUT, MAIN_INPUT } from '../schema/async/checks/inputs.ts';
 import { typeInWords } from '../schema/shared/checks/required_fields.ts';
-import { CONTEXT_IN_WORDS, FUNCTIONS_IN_WORDS, type JsonSchema, makeSpecWithExtractors, makeSpecWithoutExtractors } from './tomaton_spec.ts';
+import { CONFIG_IN_WORDS, CONTEXT_IN_WORDS, FUNCTIONS_IN_WORDS, type JsonSchema, makeSpecWithExtractors, makeSpecWithoutExtractors } from './tomaton_spec.ts';
 
 const INIT_IN_WORDS = [
-	'`schema/init.json` of an async app: the tomaton that is run once, to prepare a session. `actors` is the index of every actor, `[0, 1, ..., n - 1]`, and `sessionMilliseconds` the length chosen for the session, its seconds times 1,000.',
+	'`schema/init.json` of an async app: the tomaton that is run once, to prepare a session. `actors` is the index of every actor, `[0, 1, ..., n - 1]`, `sessionMilliseconds` the length chosen for the session, its seconds times 1,000, and `config` what else was chosen for it.',
+	CONFIG_IN_WORDS,
 	FUNCTIONS_IN_WORDS,
 	CONTEXT_IN_WORDS,
 ];
@@ -25,7 +26,7 @@ const MAIN_IN_WORDS = [
 const AGENT_IN_WORDS = [
 	'`agent.json` of an agent of an async app, in `schema/agents/<n>/`: the tomaton that is given a view and gives an action. `actors` is the index of every actor, `[0, 1, ..., n - 1]`, `actorIndex` that of the one it acts for, and `view` the one that actor was last shown. It is given nothing else of the session.',
 	FUNCTIONS_IN_WORDS,
-	'Every object of `$defs` that `schema/main.json` has too is the same in both, so `Action` and `View` are. `context` is the agent\'s own, and is kept from one view to the next. `initial-context.json`, beside the file, fits it.',
+	'Every object of `$defs` that `schema/main.json` has too is the same in both, so `Action` and `View` are. `context` is the agent\'s own, and is kept from one view to the next. `init.json`, beside the file, prepares it out of `initial-context.json`.',
 ];
 
 /** The JSON Schema of `schema/init.json`. */

@@ -10,12 +10,15 @@ const validateWith = ({ others, agentCount = EXAMPLE_MANIFEST.agentCount }: { re
 	validateAsyncSchema({ files: exampleApp(others), manifest: { ...EXAMPLE_MANIFEST, agentCount } });
 
 /** Every file of `schema/`, as bytes. */
-const schemaFilesOf = ({ main, init, initialContext, agent, agentInitialContext }: Files) => ({
+const schemaFilesOf = ({ main, init, initialContext, defaultConfig, agent, agentInit, agentInitialContext, agentDefaultConfig }: Files) => ({
 	'schema/main.json': jsonBytesOf(main),
 	'schema/init.json': jsonBytesOf(init),
 	'schema/initial-context.json': jsonBytesOf(initialContext),
+	'schema/default-config.json': jsonBytesOf(defaultConfig),
 	'schema/agents/0/agent.json': jsonBytesOf(agent),
+	'schema/agents/0/init.json': jsonBytesOf(agentInit),
 	'schema/agents/0/initial-context.json': jsonBytesOf(agentInitialContext),
+	'schema/agents/0/default-config.json': jsonBytesOf(agentDefaultConfig),
 });
 const validateAfter = (change: (files: Files) => void) => validateWith({ others: schemaFilesOf(exampleFiles(change)) });
 
@@ -47,13 +50,21 @@ describe('the checks, in order', () => {
 			Object.assign(main.extractors.isOver, as('random(0, 1) == 0', 'random'));
 		}],
 		['init.json: input.properties.more', ({ init }) => addField({ object: init.input, name: 'more', type: { type: 'integer' } })],
+		['init.json: $defs.Config.properties.name', ({ init }) => addField({ object: init.$defs.Config, name: 'name', type: { type: 'string' } })],
 		['init.json: context', ({ init }) => addField({ object: init.context, name: 'more', type: { type: 'integer' } })],
 		['initial-context.json: lantern', ({ initialContext }) => {
 			initialContext.lantern = 'far';
 		}],
+		['default-config.json: more', ({ defaultConfig }) => {
+			defaultConfig.more = true;
+		}],
 		['agents/0/agent.json: input.properties.more', ({ agent }) => addField({ object: agent.input, name: 'more', type: { type: 'integer' } })],
+		['agents/0/init.json: input.properties.more', ({ agentInit }) => addField({ object: agentInit.input, name: 'more', type: { type: 'integer' } })],
 		['agents/0/initial-context.json: step', ({ agentInitialContext }) => {
 			agentInitialContext.step = 'far';
+		}],
+		['agents/0/default-config.json: more', ({ agentDefaultConfig }) => {
+			agentDefaultConfig.more = true;
 		}],
 	];
 
@@ -69,7 +80,7 @@ describe('the checks, in order', () => {
 
 it('checks every agent the manifest counts', () => {
 	expect(refusalOf(validateWith({ agentCount: 2 })).file).toBe('schema/agents/1/agent.json');
-	const second = { 'schema/agents/1/agent.json': bytesOf('{}'), 'schema/agents/1/initial-context.json': bytesOf('{}') };
+	const second = Object.fromEntries(['agent.json', 'init.json', 'initial-context.json', 'default-config.json'].map((name) => [`schema/agents/1/${name}`, bytesOf('{}')]));
 	expect(refusalOf(validateWith({ others: second, agentCount: 2 })).file).toBe('schema/agents/1/agent.json');
 });
 

@@ -2,7 +2,7 @@ import type { TomatonDefinition } from '@tomatonapp/tomaton';
 import { Effect } from 'effect';
 import { expect, it } from 'vitest';
 import { refusalOf } from '../../test/making.ts';
-import { checkInput } from '../inputs.ts';
+import { AGENT_INIT_INPUT, checkInput } from '../inputs.ts';
 import { INT, LIST_OF_INT, type RequiredFields } from '../required_fields.ts';
 
 const file = 'schema/some.json';
@@ -22,4 +22,8 @@ it('tells one of another type, one that is left out and one too many, each in th
 			{ path: 'input.properties.more', message: 'is not taken here' },
 		],
 	});
+});
+
+it("holds the input of an agent's init.json to the actors, its own and its config", () => {
+	expect(AGENT_INIT_INPUT).toEqual({ actors: LIST_OF_INT, actorIndex: INT, config: { $ref: '#/$defs/Config' } });
 });

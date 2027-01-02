@@ -63,6 +63,7 @@ describe('checkAsyncInit', () => {
 			init.initialContext = {};
 		}],
 		['input.properties.elapsedMilliseconds', ({ init }) => addField({ object: init.input, name: 'elapsedMilliseconds', type: { type: 'integer' } })],
+		['$defs.Config.properties.name', ({ init }) => addField({ object: init.$defs.Config, name: 'name', type: { type: 'string' } })],
 		['context', ({ init }) => addField({ object: init.context, name: 'more', type: { type: 'integer' } })],
 		['states.start.next', ({ init }) => {
 			init.states.start.next = as('random(0, 1) == 0 ? to.final : to.final', 'random', 'to');
@@ -79,7 +80,7 @@ describe('the example, when it is run', () => {
 	const tomaton = makeTomaton({ definition: main, functions });
 	const actors = [0, 1];
 	const sessionMilliseconds = 10_000;
-	const prepared = proceed({ tomaton: makeTomaton({ definition: init, functions }), context: exampleFiles().initialContext, input: { actors, sessionMilliseconds } });
+	const prepared = proceed({ tomaton: makeTomaton({ definition: init, functions }), context: exampleFiles().initialContext, input: { actors, sessionMilliseconds, config: exampleFiles().defaultConfig } });
 	const read = ({ context, elapsedMilliseconds }: { readonly context: CelObject; readonly elapsedMilliseconds: number }) =>
 		extract({ tomaton, context, input: { actors, actions: [], elapsedMilliseconds, sessionMilliseconds }, extractors: ['views', 'audienceView', 'revealedView', 'isOver', 'result'] });
 	const performTick = ({ context, elapsedMilliseconds = 30, actions = [] }: { readonly context: CelObject; readonly elapsedMilliseconds?: number; readonly actions?: ReadonlyArray<CelObject> }) =>

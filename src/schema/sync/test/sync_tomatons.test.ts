@@ -52,6 +52,7 @@ describe('checkInit', () => {
 			init.initialContext = {};
 		}],
 		['input.properties.more', ({ init }) => addField({ object: init.input, name: 'more', type: { type: 'integer' } })],
+		['$defs.Config.properties.name', ({ init }) => addField({ object: init.$defs.Config, name: 'name', type: { type: 'string' } })],
 		['context', ({ init }) => addField({ object: init.context, name: 'more', type: { type: 'integer' } })],
 		['states.start.next', ({ init }) => {
 			init.states.start.next = as('random(0, 1) == 0 ? to.final : to.final', 'random', 'to');
@@ -73,7 +74,7 @@ describe('the example, when it is run', () => {
 		proceed({ tomaton, context, input: { actors, actorIndex, action: { count } } });
 	/** What the three extractors give when everyone sees `view` alone, and nothing is left to reveal. */
 	const shownToEveryone = (view: CelObject) => ({ views: actors.map(() => [view]), audienceViews: [view], revealedViews: [] });
-	const prepared = proceed({ tomaton: makeTomaton({ definition: init, functions }), context: exampleFiles().initialContext, input: { actors } });
+	const prepared = proceed({ tomaton: makeTomaton({ definition: init, functions }), context: exampleFiles().initialContext, input: { actors, config: exampleFiles().defaultConfig } });
 
 	it('goes from its start to its end', () => {
 		const stones = prepared.stones as number;

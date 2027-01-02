@@ -50,11 +50,12 @@ Each layer knows only what it needs, and hands the rest to the one above it.
 ## What holds across them
 
 - **An app is validated once, before any session of it**: the site validates one when it is uploaded, and the devkit when it reads one. The session service takes a definition as it is given.
+- **A config is validated when it is chosen**, by the keeper, against the `Config` of the app's `init.json` or the agent's. The session service takes it as it is given, hands it to that `init.json`, which runs once, and keeps nothing of it: what it made of it is in the context.
 - **Who takes part and when each actor is asked are the keeper's.** The session service knows an actor by its index; which actors have an agent is the keeper's to know.
 - **A time limit wraps a call from outside.** Neither the app, the tomaton nor the session service knows of a time; the keeper holds a call to its time and rolls it back once the time has passed ([`devkit/README.md`](https://github.com/tomatonapp/devkit/blob/main/README.md), "A session in a database"). How many states a call may go through and how large a context may be are the session service's limits.
 - **What stays on the server**: a session's context, its whole record, and the seeds while the session goes on, since a seed that leaks gives away every draw still to come. An actor is shown their own views only, and the audience's may be shown to anyone. The revealed views, with everything in them, stay there until the session is over, and may then be shown to anyone it is shown to.
-- **What an actor knows comes from its info, and a view is only for the animation.** An agent reads its info and nothing else, and a person's UX offers actions from the info, never from the view.
-- **The same app, seeds and actions always give the same session**, and one stored and resumed between every action gives the same record as one proceeded straight through. The tests of the session service and of the devkit check it.
+- **What an actor knows comes from its info, and a view is only for the animation.** An agent reads its info, and its own config before its first question, and nothing else, and a person's UX offers actions from the info, never from the view.
+- **The same app, configs, seeds and actions always give the same session**, and one stored and resumed between every action gives the same record as one proceeded straight through. The tests of the session service and of the devkit check it.
 
 ## Tests that cross packages
 

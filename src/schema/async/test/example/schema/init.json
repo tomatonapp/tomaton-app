@@ -1,5 +1,7 @@
 {
-  "$defs": {},
+  "$defs": {
+    "Config": { "type": "object", "properties": {}, "required": [], "additionalProperties": false }
+  },
   "context": {
     "type": "object",
     "properties": {
@@ -13,8 +15,8 @@
   },
   "input": {
     "type": "object",
-    "properties": { "actors": { "type": "array", "items": { "type": "integer" } }, "sessionMilliseconds": { "type": "integer" } },
-    "required": ["actors", "sessionMilliseconds"],
+    "properties": { "actors": { "type": "array", "items": { "type": "integer" } }, "sessionMilliseconds": { "type": "integer" }, "config": { "$ref": "#/$defs/Config" } },
+    "required": ["actors", "sessionMilliseconds", "config"],
     "additionalProperties": false
   },
   "states": {

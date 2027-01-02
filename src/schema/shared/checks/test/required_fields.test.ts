@@ -1,13 +1,14 @@
 import type { CelValueSchema } from '@tomatonapp/tomaton';
 import { expect, it } from 'vitest';
 import { INFO, LIST_OF_LIST_OF_VIEW } from '../../../sync/checks/required_fields.ts';
-import { ACTION, BOOL, findDifferences, INT, LIST_OF_INT, LIST_OF_VIEW } from '../required_fields.ts';
+import { ACTION, BOOL, CONFIG, findDifferences, INT, LIST_OF_INT, LIST_OF_VIEW } from '../required_fields.ts';
 
 const REQUIRED_TYPES: ReadonlyArray<readonly [CelValueSchema, string]> = [
 	[BOOL, '{ "type": "boolean" }'],
 	[INT, '{ "type": "integer" }'],
 	[LIST_OF_INT, '{ "type": "array", "items": { "type": "integer" } }'],
 	[ACTION, '{ "$ref": "#/$defs/Action" }'],
+	[CONFIG, '{ "$ref": "#/$defs/Config" }'],
 	[INFO, '{ "$ref": "#/$defs/Info" }'],
 	[LIST_OF_VIEW, '{ "type": "array", "items": { "$ref": "#/$defs/View" } }'],
 	[LIST_OF_LIST_OF_VIEW, '{ "type": "array", "items": { "type": "array", "items": { "$ref": "#/$defs/View" } } }'],

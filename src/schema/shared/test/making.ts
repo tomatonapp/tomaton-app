@@ -15,19 +15,26 @@ export interface Files {
 	readonly main: any;
 	readonly init: any;
 	readonly initialContext: any;
+	readonly defaultConfig: any;
 	readonly agent: any;
+	readonly agentInit: any;
 	readonly agentInitialContext: any;
+	readonly agentDefaultConfig: any;
 }
 
 export const AGENT_FILE = 'schema/agents/0/agent.json';
+export const AGENT_INIT_FILE = 'schema/agents/0/init.json';
 
 /** Where those files are in an example, and in an app. */
 const PATHS: Readonly<Record<keyof Files, string>> = {
 	main: MAIN_FILE,
 	init: INIT_FILE,
 	initialContext: 'schema/initial-context.json',
+	defaultConfig: 'schema/default-config.json',
 	agent: AGENT_FILE,
+	agentInit: AGENT_INIT_FILE,
 	agentInitialContext: 'schema/agents/0/initial-context.json',
+	agentDefaultConfig: 'schema/agents/0/default-config.json',
 };
 
 /** Every file of a folder, by its path in it. */
@@ -48,8 +55,11 @@ export const readExample = (folder: URL) => {
 			main: readFile(PATHS.main),
 			init: readFile(PATHS.init),
 			initialContext: readFile(PATHS.initialContext),
+			defaultConfig: readFile(PATHS.defaultConfig),
 			agent: readFile(PATHS.agent),
+			agentInit: readFile(PATHS.agentInit),
 			agentInitialContext: readFile(PATHS.agentInitialContext),
+			agentDefaultConfig: readFile(PATHS.agentDefaultConfig),
 		};
 		change(files);
 		return files;
@@ -60,12 +70,13 @@ export const readExample = (folder: URL) => {
 		new Map(Object.entries({ ...Object.fromEntries(example), ...others }).flatMap(([path, bytes]) => (bytes === undefined ? [] : [[path, bytes]])));
 
 	/** The definitions of the example's files, for a check that is handed one: the tomaton must take each. */
-	const exampleDefinitions = (change?: (files: Files) => void): { readonly main: TomatonDefinition; readonly init: TomatonDefinition; readonly agent: TomatonDefinition } => {
-		const { main, init, agent } = exampleFiles(change);
+	const exampleDefinitions = (change?: (files: Files) => void): { readonly main: TomatonDefinition; readonly init: TomatonDefinition; readonly agent: TomatonDefinition; readonly agentInit: TomatonDefinition } => {
+		const { main, init, agent, agentInit } = exampleFiles(change);
 		return {
 			main: Effect.runSync(readDefinition({ file: MAIN_FILE, form: FORM_WITH_EXTRACTORS, given: main })),
 			init: Effect.runSync(readDefinition({ file: INIT_FILE, form: FORM_WITHOUT_EXTRACTORS, given: init })),
 			agent: Effect.runSync(readDefinition({ file: AGENT_FILE, form: FORM_WITH_EXTRACTORS, given: agent })),
+			agentInit: Effect.runSync(readDefinition({ file: AGENT_INIT_FILE, form: FORM_WITHOUT_EXTRACTORS, given: agentInit })),
 		};
 	};
 

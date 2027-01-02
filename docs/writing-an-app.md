@@ -14,7 +14,7 @@ This guide is about a **sync** app, whose session goes scene by scene. An **asyn
 A tomaton alone is a context that its rules change. In an app, several people and agents act on one:
 
 - Whoever acts is an **actor**, known to the rules by an index and nothing else. One go from start to end is a **session**, made of **scenes**: in each, the active actors send their **actions**, and the scene is performed once they all have.
-- `init.json` runs once, and prepares the context. `main.json` runs once for each action.
+- `init.json` runs once, and prepares the context. It alone is given what was chosen for the session, its **config**. `main.json` runs once for each action.
 - **Every extractor of `main.json` answers a question** that whoever runs the session asks:
 
 | Question | Extractor |
@@ -40,11 +40,15 @@ Its name is the app's id, in lower-case letters and digits joined by dashes:
   schema/main.json                       the rules, run for each action
   schema/init.json                       what prepares a session
   schema/initial-context.json            what init.json starts from
+  schema/default-config.json             what is chosen for a session until someone chooses
   schema/agents/<n>/agent.json           each agent, by its number from 0
+  schema/agents/<n>/init.json            what prepares an actor of that agent
   schema/agents/<n>/initial-context.json what that agent starts from
+  schema/agents/<n>/default-config.json  what is chosen for that agent until someone chooses
   metadata/app-icon.png                  its icon, and metadata/agent-icons/<n>.png each agent's
   metadata/images/<name>.png             the pictures of its description
-  metadata/<locale directory>/           display-strings.json (its title, each agent's name),
+  metadata/<locale directory>/           display-strings.json (its title, each agent's name,
+                                         the names of what may be chosen),
                                          app-strings.json (the words its frontend shows),
                                          description.md (how it goes and how it is scored)
   fe/messages.ts                         the types its frontend is written against, generated
@@ -93,6 +97,19 @@ Building it writes the app as it is uploaded: `manifest.json`, `schema/` and `me
 
 **A `description`** on a field of `Action`, `Info` or `View` is worth writing: it becomes a comment above the field in the types your frontend is written against.
 
+## What may be chosen for a session
+
+One app may run in several ways, such as with a rule that some people add and others do not. Whoever opens a session chooses, in a form drawn from the type `Config` of your `init.json`, and everyone who joins sees what was chosen. [The README](../README.md#what-may-be-chosen-for-a-session) says what a field may be and where its words go.
+
+- **Let a field change how a session goes**, such as how long it is, how much is dealt, or what the audience is shown. What would be another app, with other actions or another stage, is another app.
+- **`init.json` copies it into the context**, since nothing else is given it: `ctx.mostStones` from `config.mostStones`. `main.json`, its extractors and its views read it there, as they read everything else. Where a choice only says what to start from, as with the pile of the README's example, nothing need be copied.
+- **What an actor must know of it is in the info, and what is to be seen of it in a view.** The frontend is given no config, and neither is an agent: each learns it as everything else.
+- **Give defaults that make a good session by themselves**, since most are started with them.
+- **Every value is one the rules hold for.** Try a session with each, and with the least and the greatest of a number.
+- An app with nothing to choose has a `Config` with no fields, and `{}` as its defaults. That is how to begin: a field is added once two ways are wanted.
+
+**An agent's own config** is for how it acts, such as how far it looks ahead, or how often it takes a risk. Its own `init.json` is given it and copies it into the agent's context. Two actors of one agent may be given different ones, so an agent that is stronger or weaker by a number is one agent with a field, and not two.
+
 ## Agents
 
 - **An agent is an actor that acts by itself**, a tomaton too. It is given one actor's info, and gives an action.
@@ -100,6 +117,7 @@ Building it writes the app as it is uploaded: `manifest.json`, `schema/` and `me
 - Nothing tells it whether an action is allowed: it works that out from its info, as a person does.
 - **What is asked of every agent first is an action the rules allow, every time, within its time.** One whose rules fail, or whose action is not of the type, ends the session.
 - **Make agent 0 the one that does only that**, and never fails: it is the one to fall back on. Every other agent aims at a higher score.
+- **Its `init.json` runs once, before its first question**, with the number of actors and its own config, and no info. What it works out there, such as a table it looks things up in, it need not work out again. It takes of the time of the first question.
 - **It keeps its context from one question to the next**, so it writes each working field before it reads it.
 - **It has 10,000 states and 3 seconds for a question**, and 500 KB of context. A search fits by working through all candidates in one state, with `map` or `filter`, and not one state for each. The site may be about half as fast as your computer, so stay under 1.5 seconds on yours. Measure the first question a process is asked apart from the rest, since it is the slowest.
 - **While a search runs, its context can be ten times what is kept after it.** The limit holds after every state, so measure the largest, and not only what is left at the end.
@@ -233,7 +251,7 @@ The terminal's commands have no time limit, so try an app on the devkit's pages 
 Each step ends with a check, and the next begins once it passes, so that work cut off at any point leaves something that runs.
 
 1. **The idea, in plain words**, before any file: how many actors, the one action, what each actor knows and what is kept from them, when a session ends, and how it is scored.
-2. **The rules and agent 0**: `manifest.json`, `main.json`, `init.json`, `initial-context.json` and `agents/0/`. A manifest counts at least one agent, so it is written with the rules.
+2. **The rules and agent 0**: `manifest.json`, `main.json`, `init.json`, `initial-context.json`, `default-config.json` and `agents/0/` with its four files. A manifest counts at least one agent, so it is written with the rules.
    - You may write the JSON by hand, or by a script of the app's own that writes it, with long expressions put together from named pieces. The types that several files share are then written once.
    - Check: `npm run tomaton:start -- <folder> 0 0`, a `0` for each actor, takes a session to its end with the result the rules say, with several `--seed`s. Then take one to its end as people, and read each actor's side with `tomaton:view`: nothing kept from an actor is in their views or their info.
 3. **The rules once more, in TypeScript**: one module that says, from an actor's info, which actions the rules allow. The frontend offers actions with it, and the tests judge every action sent with it. It reads the info and never the context, so an info that lacks something is found here.
@@ -249,7 +267,7 @@ Each step ends with a check, and the next begins once it passes, so that work cu
 
 They are Vitest files in the app's `test/` folder, and proceed sessions from fixed seeds. One rule by itself is tested without a session, with `makeSyncTomaton`, `proceed` and `extract` ([the tomaton's README](https://github.com/tomatonapp/tomaton/blob/main/README.md)). What they hold:
 
-- **Every session ends**, with a score for each actor, for the fewest actors and the most.
+- **Every session ends**, with a score for each actor, for the fewest actors and the most, and with each value that may be chosen.
 - **Every action an agent sends is one the rules allow**, by the rules in TypeScript, on the info it was asked with.
 - **The same action sent again and again still ends the session**, for each action where they are few.
 - **Nonsense does not break it**: every kind of action within the limits of `Action`, sent by every actor at every point, also after an action that ended the session, and the rules never fail.

@@ -1,10 +1,11 @@
 /** The specs of the files of a sync app that hold a tomaton, for whoever writes one: JSON Schemas, made of the tomaton's own and of what the checks hold a file to. */
 import { AGENT_EXTRACTORS, MAIN_EXTRACTORS } from '../schema/sync/checks/extractors.ts';
 import { AGENT_INPUT, INIT_INPUT, MAIN_INPUT } from '../schema/sync/checks/inputs.ts';
-import { CONTEXT_IN_WORDS, FUNCTIONS_IN_WORDS, type JsonSchema, makeSpecWithExtractors, makeSpecWithoutExtractors } from './tomaton_spec.ts';
+import { CONFIG_IN_WORDS, CONTEXT_IN_WORDS, FUNCTIONS_IN_WORDS, type JsonSchema, makeSpecWithExtractors, makeSpecWithoutExtractors } from './tomaton_spec.ts';
 
 const INIT_IN_WORDS = [
-	'`schema/init.json` of a sync app: the tomaton that is run once, to prepare a session. `actors` is the index of every actor, `[0, 1, ..., n - 1]`.',
+	'`schema/init.json` of a sync app: the tomaton that is run once, to prepare a session. `actors` is the index of every actor, `[0, 1, ..., n - 1]`, and `config` what was chosen for the session.',
+	CONFIG_IN_WORDS,
 	FUNCTIONS_IN_WORDS,
 	CONTEXT_IN_WORDS,
 ];
@@ -21,7 +22,7 @@ const MAIN_IN_WORDS = [
 const AGENT_IN_WORDS = [
 	'`agent.json` of an agent of a sync app, in `schema/agents/<n>/`: the tomaton that is given an info and gives an action. `actors` is the index of every actor, `[0, 1, ..., n - 1]`, `actorIndex` that of the one it acts for, and `info` what that one chooses from.',
 	FUNCTIONS_IN_WORDS,
-	'Every object of `$defs` that `schema/main.json` has too is the same in both, so `Action` and `Info` are. `context` is the agent\'s own, and is kept from one info to the next. `initial-context.json`, beside the file, fits it.',
+	'Every object of `$defs` that `schema/main.json` has too is the same in both, so `Action` and `Info` are. `context` is the agent\'s own, and is kept from one info to the next. `init.json`, beside the file, prepares it out of `initial-context.json`.',
 ];
 
 /** The JSON Schema of `schema/init.json`. */

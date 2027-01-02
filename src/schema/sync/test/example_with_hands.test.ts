@@ -42,7 +42,7 @@ const NOBODY: Input = { actorIndex: -1, action: { card: 0 } };
 const read = ({ context, input = NOBODY, extractor }: { readonly context: CelObject; readonly input?: Input; readonly extractor: string }) =>
 	extractEffect({ tomaton, context, input: { actors: ACTORS, ...input }, extractors: [extractor] }).pipe(Effect.map(({ [extractor]: value }) => value as any));
 
-const prepare = proceedEffect({ tomaton: makeRunnable(init), context: jsonOf(INITIAL_CONTEXT_FILE), input: { actors: ACTORS } });
+const prepare = proceedEffect({ tomaton: makeRunnable(init), context: jsonOf(INITIAL_CONTEXT_FILE), input: { actors: ACTORS, config: {} } });
 
 /** What is hidden, with `card` moved from the hand of `actorIndex` to the pile. */
 const withCardPut = ({ hidden: { pile, hands }, actorIndex, card }: { readonly hidden: Hidden; readonly actorIndex: number; readonly card: number }): Hidden => ({

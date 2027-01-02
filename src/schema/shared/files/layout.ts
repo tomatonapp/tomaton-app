@@ -2,7 +2,7 @@
 import { Effect } from 'effect';
 import type { AppFiles } from '../../../app/app_files.ts';
 import { type InvalidApp, invalidFile } from '../../../app/failure.ts';
-import { agentFilesOf, INIT_FILE, INITIAL_CONTEXT_FILE, MAIN_FILE } from './file_paths.ts';
+import { agentFilesOf, DEFAULT_CONFIG_FILE, INIT_FILE, INITIAL_CONTEXT_FILE, MAIN_FILE } from './file_paths.ts';
 
 const SCHEMA_FOLDER = 'schema/';
 
@@ -11,13 +11,14 @@ const schemaFilesOf = (agentCount: number): ReadonlyArray<string> => [
 	MAIN_FILE,
 	INIT_FILE,
 	INITIAL_CONTEXT_FILE,
+	DEFAULT_CONFIG_FILE,
 	...Array.from({ length: agentCount }, (_, number) => Object.values(agentFilesOf(number))).flat(),
 ];
 
 /** Those files in words, for a message. */
 const schemaFilesInWords = (agentCount: number): string => {
 	const agents = agentCount === 1 ? 'the 1 agent the manifest counts, numbered 0' : `each of the ${agentCount} agents the manifest counts, numbered 0 to ${agentCount - 1}`;
-	return `schema/ holds main.json, init.json, initial-context.json, and agents/<n>/ with agent.json and initial-context.json for ${agents}`;
+	return `schema/ holds main.json, init.json, initial-context.json, default-config.json, and agents/<n>/ with agent.json, init.json, initial-context.json and default-config.json for ${agents}`;
 };
 
 interface FilesAndAgentCount {

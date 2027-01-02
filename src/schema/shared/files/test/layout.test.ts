@@ -5,13 +5,17 @@ import { EXAMPLE_MANIFEST, exampleApp, refusalOf } from '../../../sync/test/maki
 
 const EMPTY = new Uint8Array();
 type Others = NonNullable<Parameters<typeof exampleApp>[0]>;
-const agentFiles = (folder: string): Others => ({ [`schema/agents/${folder}/agent.json`]: EMPTY, [`schema/agents/${folder}/initial-context.json`]: EMPTY });
+const AGENT_FILE_NAMES = ['agent.json', 'init.json', 'initial-context.json', 'default-config.json'];
+/** Each file of the agent in `folder` with `bytes`, which leave it out where they are `undefined`. */
+const filesOfAgent = ({ folder, bytes }: { readonly folder: string; readonly bytes: Uint8Array | undefined }): Others => Object.fromEntries(AGENT_FILE_NAMES.map((name) => [`schema/agents/${folder}/${name}`, bytes]));
+const agentFiles = (folder: string): Others => filesOfAgent({ folder, bytes: EMPTY });
+const withoutAgent = (folder: string): Others => filesOfAgent({ folder, bytes: undefined });
 const agentsUpTo = (count: number): Others => Object.assign({}, ...Array.from({ length: count }, (_, number) => agentFiles(String(number))));
 
 /** Checks the example with `others` in it, whose manifest counts `agentCount` agents. */
 const check = ({ others, agentCount = EXAMPLE_MANIFEST.agentCount }: { readonly others?: Others; readonly agentCount?: number }) => checkLayout({ files: exampleApp(others), agentCount });
 
-const HOLDS = 'schema/ holds main.json, init.json, initial-context.json, and agents/<n>/ with agent.json and initial-context.json for';
+const HOLDS = 'schema/ holds main.json, init.json, initial-context.json, default-config.json, and agents/<n>/ with agent.json, init.json, initial-context.json and default-config.json for';
 const HOLDS_ONE_AGENT = `${HOLDS} the 1 agent the manifest counts, numbered 0`;
 const HOLDS_FOUR_AGENTS = `${HOLDS} each of the 4 agents the manifest counts, numbered 0 to 3`;
 
@@ -36,7 +40,7 @@ it.each([
 	expect(refusalOf(check({ others: { [file]: EMPTY } }))).toEqual({ file, mistakes: [{ path: '', message: `has no place in an app: ${HOLDS_ONE_AGENT}` }] });
 });
 
-it.each(['schema/main.json', 'schema/init.json', 'schema/initial-context.json', 'schema/agents/0/agent.json', 'schema/agents/0/initial-context.json'])('refuses an app without %s', (file) => {
+it.each(['schema/main.json', 'schema/init.json', 'schema/initial-context.json', 'schema/default-config.json', ...Object.keys(agentFiles('0'))])('refuses an app without %s', (file) => {
 	expect(refusalOf(check({ others: { [file]: undefined } }))).toEqual({ file, mistakes: [{ path: '', message: `is missing: ${HOLDS_ONE_AGENT}` }] });
 });
 
@@ -50,7 +54,7 @@ it('tells a file that has no place before one that is missing', () => {
 
 describe('the agents the manifest counts', () => {
 	it('refuses an app with no agent', () => {
-		const others = { 'schema/agents/0/agent.json': undefined, 'schema/agents/0/initial-context.json': undefined };
+		const others = withoutAgent('0');
 		expect(refusalOf(check({ others }))).toEqual({ file: 'schema/agents/0/agent.json', mistakes: [{ path: '', message: `is missing: ${HOLDS_ONE_AGENT}` }] });
 	});
 
@@ -66,7 +70,7 @@ describe('the agents the manifest counts', () => {
 	});
 
 	it('refuses a number left out', () => {
-		const others = { ...agentsUpTo(4), 'schema/agents/1/agent.json': undefined, 'schema/agents/1/initial-context.json': undefined };
+		const others = { ...agentsUpTo(4), ...withoutAgent('1') };
 		expect(refusalOf(check({ others, agentCount: 4 }))).toEqual({ file: 'schema/agents/1/agent.json', mistakes: [{ path: '', message: `is missing: ${HOLDS_FOUR_AGENTS}` }] });
 	});
 

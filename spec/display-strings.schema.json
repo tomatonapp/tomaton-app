@@ -19,11 +19,72 @@
 				"maxLength": 64
 			},
 			"description": "The name of each agent, in the words of this directory's locales, in the order of their numbers: the first is the name of `schema/agents/0/`. There are as many as the manifest's `agentCount`, which a JSON Schema of this file alone cannot check."
+		},
+		"config": {
+			"type": "object",
+			"additionalProperties": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64,
+						"description": "What the field is called."
+					},
+					"values": {
+						"type": "object",
+						"additionalProperties": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 64
+						},
+						"description": "What each value of the `enum` is called, by the value. A field that is no choice has none."
+					}
+				},
+				"required": [
+					"name"
+				],
+				"additionalProperties": false
+			},
+			"description": "The name of each field of the `Config` of `schema/init.json`, by the field, and, for a field that is a choice, the name of each of its values: what the form that chooses the config shows. It names every field and every value and nothing else, which a JSON Schema of this file alone cannot check, and is `{}` for a `Config` with no fields."
+		},
+		"agentConfigs": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"additionalProperties": {
+					"type": "object",
+					"properties": {
+						"name": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 64,
+							"description": "What the field is called."
+						},
+						"values": {
+							"type": "object",
+							"additionalProperties": {
+								"type": "string",
+								"minLength": 1,
+								"maxLength": 64
+							},
+							"description": "What each value of the `enum` is called, by the value. A field that is no choice has none."
+						}
+					},
+					"required": [
+						"name"
+					],
+					"additionalProperties": false
+				}
+			},
+			"description": "The same for the `Config` of each agent's `init.json`, in the order of their numbers: as many as the manifest's `agentCount`, with `{}` for an agent with nothing to choose."
 		}
 	},
 	"required": [
 		"app",
-		"agents"
+		"agents",
+		"config",
+		"agentConfigs"
 	],
 	"additionalProperties": false
 }

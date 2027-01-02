@@ -7,7 +7,14 @@ import { validateAsyncAgent } from '../async_agent.ts';
 import { addField, as, exampleDefinitions, exampleFiles, type Files, refusalOf } from './making.ts';
 
 const { main } = exampleDefinitions();
-const given = ({ files: { agent, agentInitialContext }, number = 0 }: { readonly files: Files; readonly number?: number }) => ({ agent, initialContext: agentInitialContext, main, number });
+const given = ({ files: { agent, agentInit, agentInitialContext, agentDefaultConfig }, number = 0 }: { readonly files: Files; readonly number?: number }) => ({
+	agent,
+	init: agentInit,
+	initialContext: agentInitialContext,
+	defaultConfig: agentDefaultConfig,
+	main,
+	number,
+});
 
 it('takes the agent of the example, and gives nothing', () => {
 	expect(Effect.runSync(validateAsyncAgent(given({ files: exampleFiles() })))).toBeUndefined();
@@ -43,8 +50,12 @@ describe('the checks, in order', () => {
 		['agent.json: extractors.action', ({ agent }) => {
 			Object.assign(agent.extractors.action, as('Action(random(0, 1))', 'Action', 'random'));
 		}],
+		['init.json: input.properties.more', ({ agentInit }) => addField({ object: agentInit.input, name: 'more', type: { type: 'integer' } })],
 		['initial-context.json: step', ({ agentInitialContext }) => {
 			agentInitialContext.step = 'far';
+		}],
+		['default-config.json: more', ({ agentDefaultConfig }) => {
+			agentDefaultConfig.more = true;
 		}],
 	];
 
@@ -61,7 +72,7 @@ describe('the checks, in order', () => {
 
 it('takes part in a whole session of the example, which goes by ticks to its last', () => {
 	const { init, agent } = exampleDefinitions();
-	const { initialContext, agentInitialContext } = exampleFiles();
+	const { initialContext, defaultConfig, agentInitialContext } = exampleFiles();
 	const functions = implementationsOf(makeSyncFunctions({ state: seedRandom([1, 2, 3, 4]) }));
 	const tomaton = makeTomaton({ definition: main, functions });
 	const acting = makeTomaton({ definition: agent, functions });
@@ -74,7 +85,7 @@ it('takes part in a whole session of the example, which goes by ticks to its las
 		return extract({ tomaton: acting, context: proceed({ tomaton: acting, context: agentInitialContext, input }), input, extractors: ['action'] }).action as CelObject;
 	};
 
-	let context = proceed({ tomaton: makeTomaton({ definition: init, functions }), context: initialContext, input: { actors, sessionMilliseconds } });
+	let context = proceed({ tomaton: makeTomaton({ definition: init, functions }), context: initialContext, input: { config: defaultConfig, actors, sessionMilliseconds } });
 	let actions: ReadonlyArray<CelObject> = [];
 	let elapsedMilliseconds = 0;
 	let isOver = false;

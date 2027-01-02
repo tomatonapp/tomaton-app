@@ -1,5 +1,6 @@
 /** What the specs of the files that hold a tomaton share, whatever the app's type: JSON Schemas, made of the tomaton's own and of what the checks hold a file to. */
 import { type CelObjectSchema, type CelValueSchema, makeDefinitionSpec } from '@tomatonapp/tomaton';
+import { APP_LIMITS } from '../app/limits.ts';
 import type { RequiredFields } from '../schema/shared/checks/required_fields.ts';
 
 export type JsonSchema = Readonly<Record<string, unknown>>;
@@ -38,8 +39,28 @@ const makeObjectsSpec = ({ $defs, requiredObjects }: { readonly $defs: JsonSchem
 	return { allOf: [$defs, { properties, required: names }] };
 };
 
+/** The type of a field of a `Config`: one of the three that a form can show. */
+const CONFIG_FIELD_SPEC: JsonSchema = {
+	oneOf: [
+		{ properties: { type: { const: 'boolean' } }, required: ['type'] },
+		{ properties: { type: { const: 'integer' } }, required: ['type', 'minimum', 'maximum'] },
+		{
+			properties: { type: { const: 'string' }, enum: { items: { pattern: '^[a-z0-9-]+$', maxLength: APP_LIMITS.config.maxValueLength }, maxItems: APP_LIMITS.config.maxValues } },
+			required: ['type', 'enum'],
+			not: { required: ['maxLength'] },
+		},
+	],
+};
+
+/** The objects of `$defs` of an `init.json`, with the `Config` that each has. */
+const makeObjectsWithConfigSpec = ($defs: JsonSchema): JsonSchema => ({
+	allOf: [$defs, { properties: { Config: { properties: { properties: { maxProperties: APP_LIMITS.config.maxFields, propertyNames: { maxLength: APP_LIMITS.config.maxFieldNameLength }, additionalProperties: CONFIG_FIELD_SPEC } } } }, required: ['Config'] }],
+});
+
 /** What a JSON Schema of one file cannot say, and the checks alone hold, of every file. */
 export const FUNCTIONS_IN_WORDS = 'The functions `random(int, int)`, `shuffle(list)` and `sum(list of int)` are there for every app, and a file declares none. The `scope` of a `path`, a `next` or an extractor lists neither `random` nor `shuffle`.';
+/** What `Config` is, in the `init.json` of an app and of an agent. */
+export const CONFIG_IN_WORDS = '`Config`, an object of `$defs`, is what may be chosen for a session before it starts: each field is a boolean, an integer with a `minimum` and a `maximum`, or a string with an `enum` of short words, shown in a form in the order of `required`. It has no fields where there is nothing to choose. `default-config.json`, beside the file, fits it.';
 /** The same, of the two files that share a context. */
 export const CONTEXT_IN_WORDS = '`context` is the same in `schema/init.json` and `schema/main.json`, and so is every object of `$defs` that both have. `schema/initial-context.json` fits it.';
 
@@ -65,7 +86,7 @@ const readDefinitionSpec = (): DefinitionSpec => makeDefinitionSpec() as unknown
 export const makeSpecWithoutExtractors = ({ title, inWords, requiredInput }: { readonly title: string; readonly inWords: ReadonlyArray<string>; readonly requiredInput: RequiredFields }): JsonSchema => {
 	const spec = readDefinitionSpec();
 	const { $defs, context, input, states } = spec.properties;
-	return makeSpec({ title, inWords, properties: { $defs, context, input: makeInputSpec({ input, requiredFields: requiredInput }), states }, spec });
+	return makeSpec({ title, inWords, properties: { $defs: makeObjectsWithConfigSpec($defs), context, input: makeInputSpec({ input, requiredFields: requiredInput }), states }, spec });
 };
 
 /** The JSON Schema of a `main.json` or an `agent.json`. */

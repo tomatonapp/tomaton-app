@@ -7,7 +7,7 @@ import { APP_LIMITS } from '../app/limits.ts';
 export const MANIFEST_FILE = 'manifest.json';
 
 /** The version of the form of an app. */
-const APP_SCHEMA_VERSION = 2;
+const APP_SCHEMA_VERSION = 3;
 
 /** A locale: a language in two lowercase letters, `-`, and a region in two capitals, such as `en-US`. An app is never asked for a language alone. */
 const LOCALE_PATTERN = /^[a-z]{2}-[A-Z]{2}$/u;

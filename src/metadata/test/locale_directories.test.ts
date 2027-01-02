@@ -2,11 +2,11 @@ import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import type { Manifest } from '../../manifest/manifest.ts';
 import { bytesOf } from '../../schema/sync/test/making.ts';
-import { changedApp, type Changes, JAPANESE_APP_STRINGS, jsonBytesOf, MANIFEST, refusalOrNone } from '../../test/making.ts';
+import { changedApp, type Changes, JAPANESE_APP_STRINGS, jsonBytesOf, MANIFEST, NO_CONFIG_FIELDS, refusalOrNone } from '../../test/making.ts';
 import { checkLocaleDirectories } from '../locale_directories.ts';
 
 const check = ({ changes = {}, manifest = MANIFEST }: { readonly changes?: Changes; readonly manifest?: Manifest }) =>
-	checkLocaleDirectories({ files: changedApp(changes), manifest });
+	checkLocaleDirectories({ files: changedApp(changes), manifest, configFields: NO_CONFIG_FIELDS });
 const refusalWith = (given: Parameters<typeof check>[0]) => refusalOrNone(check(given));
 
 /** The Japanese directory's three files taken out, and its picture. */
@@ -84,6 +84,6 @@ describe('checkLocaleDirectories', () => {
 
 	it("refuses another directory's file that is wrong, at that file", () => {
 		expect(refusalWith({ changes: { 'metadata/ja/app-strings.json': jsonBytesOf({ caption: JAPANESE_APP_STRINGS.caption }) } })?.file).toBe('metadata/ja/app-strings.json');
-		expect(refusalWith({ changes: { 'metadata/ja/display-strings.json': jsonBytesOf({ app: '石取り', agents: [] }) } })?.file).toBe('metadata/ja/display-strings.json');
+		expect(refusalWith({ changes: { 'metadata/ja/display-strings.json': jsonBytesOf({ app: '石取り', agents: [], config: {}, agentConfigs: [] }) } })?.file).toBe('metadata/ja/display-strings.json');
 	});
 });
